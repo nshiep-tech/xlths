@@ -15,7 +15,7 @@ Trang web: https://nshiep-tech.github.io/xlths/
 | `bien-doi-z.html` | Buổi 3 – Biến đổi Z, ROC, cực – không, Z ngược |
 | `he-thong-z.html` | Buổi 4 – Hàm truyền, sơ đồ khối, ghép hệ, Z một phía, ổn định, MATLAB |
 | `fourier.html` | Buổi 5 – Biến đổi Fourier rời rạc (DTFT): tab ★ "Cách vẽ phổ" (cộng vectơ x(n)e^(−jωn) dạng 2D và 3D xoay được với các góc nhìn, hướng dẫn chi tiết cách vẽ |X| và φ, vẽ chậm từng điểm), phổ biên độ/pha, điều kiện tồn tại, tính chất, Parseval, 29 bài tập có lời giải |
-| `dap-ung-tan-so.html` | Buổi 6 – Đáp ứng tần số H(e^jω), đánh giá hình học từ cực – không, freqz |
+| `dap-ung-tan-so.html` | Buổi 6 – Đáp ứng tần số H(e^jω), đánh giá hình học từ cực – không, freqz; tab "Nhận dạng bộ lọc" (giải từng bước nhận dạng thông thấp/cao/dải/chắn dải, cho sóng chậm + nhiễu qua bộ lọc, kéo cực – không để tự thiết kế) |
 | `bo-loc-ly-tuong.html` | Buổi 7 – Bộ lọc lý tưởng, phương trình sai phân, cấu trúc DF1/DF2/nối tiếp/song song |
 | `thiet-ke-fir.html` | Buổi 8 – Thiết kế FIR: phương pháp cửa sổ, chọn cửa sổ, Gibbs, lấy mẫu tần số, cấu trúc pha tuyến tính |
 | `thiet-ke-iir.html` | Buổi 9 – Thiết kế IIR: ánh xạ s→z, bất biến xung, song tuyến, Butterworth, Chebyshev |
