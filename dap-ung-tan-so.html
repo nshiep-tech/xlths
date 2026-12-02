@@ -48,8 +48,9 @@
       <button class="tab" role="tab" data-tab="zf" id="tb-zf"><span class="no">1</span>Fourier và Z</button>
       <button class="tab" role="tab" data-tab="hh" id="tb-hh"><span class="no">2</span>Đánh giá hình học</button>
       <button class="tab" role="tab" data-tab="fr" id="tb-fr"><span class="no">3</span>Đáp ứng tần số</button>
-      <button class="tab" role="tab" data-tab="nd" id="tb-nd"><span class="no">4</span>Nhận dạng bộ lọc</button>
-      <button class="tab" role="tab" data-tab="ml" id="tb-ml"><span class="no">5</span>MATLAB freqz</button>
+      <button class="tab" role="tab" data-tab="vd" id="tb-vd"><span class="no">4</span>Từ y(n) đến bộ lọc</button>
+      <button class="tab" role="tab" data-tab="nd" id="tb-nd"><span class="no">5</span>Nhận dạng bộ lọc</button>
+      <button class="tab" role="tab" data-tab="ml" id="tb-ml"><span class="no">6</span>MATLAB freqz</button>
       <button class="tab" role="tab" data-tab="ex" id="tb-ex"><span class="no">BT</span>Bài tập</button>
     </div>
     <button class="toggle" id="toggleCtl" aria-pressed="false" aria-label="Ẩn hoặc hiện bảng điều khiển"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><line x1="9.5" y1="4" x2="9.5" y2="20" stroke="currentColor" stroke-width="2"/></svg><span id="toggleTxt">Ẩn bảng điều khiển</span></button>
@@ -178,6 +179,35 @@
         <p id="fr-sin-t"></p>
         <div class="plot" id="fr-sin"></div>
         <div id="fr-sin-l"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3a. TỪ y(n) ĐẾN BỘ LỌC ============ -->
+<section class="tabpanel" id="p-vd" hidden>
+  <div class="panel-grid">
+    <aside class="controls">
+      <div class="field"><span class="lbl">Ba tín hiệu thử</span>
+        <p class="key" style="margin:0"><b>① Đứng yên:</b> 1, 1, 1, 1… (ω = 0)<br><b>② Dao động vừa:</b> 1, 0, −1, 0… (ω = π/2)<br><b>③ Dao động nhanh nhất:</b> 1, −1, 1, −1… (ω = π)</p></div>
+      <div class="field"><span class="lbl">Mẹo</span><p class="key" style="margin:0">Cho ba tín hiệu này đi qua hệ rồi xem ra bao nhiêu. Cái nào ra lớn là tần số đó được đi qua. Chỉ cần ba phép thử là biết loại bộ lọc.</p></div>
+    </aside>
+    <div class="out">
+      <div class="card">
+        <h2>Từ y(n) hoặc h(n), làm sao biết là bộ lọc gì?</h2>
+        <div class="intro">
+          <div class="why"><b>Ý tưởng</b>Bộ lọc nào cũng là phép tính trên các mẫu x(n), x(n−1), x(n−2)… Mỗi phép tính “thích” một kiểu dao động: cộng hai mẫu thì thích dao động chậm, trừ hai mẫu thì thích dao động nhanh.</div>
+          <div class="what"><b>Quy trình 4 bước</b>① Đọc h(n) từ phương trình (cho x = xung đơn vị). ② Thay vào H(e<sup>jω</sup>) = Σh(n)e<sup>−jωn</sup>. ③ Thử ba tín hiệu: đứng yên, vừa, nhanh nhất. ④ Xem tần số nào được qua thì kết luận.</div>
+          <div class="use"><b>Áp dụng</b>Dưới đây là bốn phương trình đơn giản nhất, mỗi cái ra đúng một loại bộ lọc. Hiểu bốn cái này là hiểu mọi bài trong buổi 6.</div>
+        </div>
+      </div>
+      <div id="vd-list"></div>
+      <div class="card">
+        <h2>Tổng hợp: phân biệt bốn loại bằng mắt</h2>
+        <div class="tbl-wrap" id="vd-sum"></div>
+        <p class="key"><b>Mẹo nhìn thẳng vào h(n):</b> cộng tất cả h(n) ra H(0) (độ qua của tín hiệu đứng yên). Cộng h(n) có đổi dấu xen kẽ + − + − ra H(π) (độ qua của dao động nhanh nhất).<br>
+        h gồm các số <b>cùng dấu</b> (+, +): <b>thông thấp</b>. h có dấu <b>xen kẽ</b> (+, −): <b>thông cao</b>. h dạng (+, 0, −): <b>thông dải</b>. h dạng (+, 0, +): <b>chắn dải</b>.</p>
+        <p class="key">Bài có cực (có y(n−1) bên vế phải) thì làm đúng như vậy: tính |H| tại ω = 0, π/2, π ở tab “Nhận dạng bộ lọc”.</p>
       </div>
     </div>
   </div>
@@ -430,6 +460,50 @@ function renderMl(){
   $('ml-adv-r').innerHTML = ps.err ? '' : `<p class="key">Kết quả Bài 3: p = ${ps.res.map(o => fmt(o.p.re, 4)).join('; ')} (hai cực), r = ${ps.res.map(o => fmt(o.r.re, 4)).join('; ')}, k = []. Tức X(z) = ${ps.res.map(o => `${fmt(o.r.re, 4)}/(1 − ${fmt(o.p.re, 4)}z⁻¹)`).join(' + ')}.</p>`;
 }
 
+/* ---------- TAB TỪ y(n) ĐẾN BỘ LỌC ---------- */
+const VD = [
+ {k: 'Thông thấp', eq: 'y(n) = ½·x(n) + ½·x(n−1)', b: [0.5, 0.5], a: [1],
+  say: 'Trung bình hai mẫu liền nhau, như làm mượt đường giá cổ phiếu. Tín hiệu đổi chậm thì hai mẫu gần bằng nhau, trung bình giữ nguyên. Tín hiệu lên xuống liên tục thì hai mẫu trái dấu, trung bình triệt tiêu.',
+  H: 'H(e<sup>jω</sup>) = ½ + ½e<sup>−jω</sup> = e<sup>−jω/2</sup>·cos(ω/2)', mag: '|H| = |cos(ω/2)|: bằng 1 ở ω = 0, giảm đều về 0 ở ω = π.', tip: 'h(n) = [½, ½]: hai số cùng dấu.'},
+ {k: 'Thông cao', eq: 'y(n) = ½·x(n) − ½·x(n−1)', b: [0.5, -0.5], a: [1],
+  say: 'Hiệu hai mẫu liền nhau, đo xem tín hiệu thay đổi bao nhiêu. Tín hiệu đứng yên thì hiệu bằng 0, bị chặn. Tín hiệu lên xuống liên tục thì hiệu lớn, được qua. Dùng để bắt nét cạnh trong ảnh hoặc bỏ phần nền chậm.',
+  H: 'H(e<sup>jω</sup>) = ½ − ½e<sup>−jω</sup> = e<sup>−jω/2</sup>·j·sin(ω/2)', mag: '|H| = |sin(ω/2)|: bằng 0 ở ω = 0, tăng đều lên 1 ở ω = π.', tip: 'h(n) = [½, −½]: hai số trái dấu.'},
+ {k: 'Thông dải', eq: 'y(n) = ½·x(n) − ½·x(n−2)', b: [0.5, 0, -0.5], a: [1],
+  say: 'Hiệu hai mẫu cách nhau hai bước. Tín hiệu đứng yên: hiệu bằng 0. Tín hiệu nhanh nhất (1, −1, 1, −1): hai mẫu cách hai bước lại bằng nhau, hiệu cũng bằng 0. Chỉ dao động vừa (1, 0, −1, 0) thì hai mẫu cách hai bước trái dấu, hiệu lớn, được qua.',
+  H: 'H(e<sup>jω</sup>) = ½ − ½e<sup>−j2ω</sup> = e<sup>−jω</sup>·j·sin ω', mag: '|H| = |sin ω|: bằng 0 ở ω = 0 và ω = π, đạt 1 ở ω = π/2.', tip: 'h(n) = [½, 0, −½]: số dương, số 0, số âm.'},
+ {k: 'Chắn dải', eq: 'y(n) = ½·x(n) + ½·x(n−2)', b: [0.5, 0, 0.5], a: [1],
+  say: 'Trung bình hai mẫu cách nhau hai bước. Đứng yên và nhanh nhất đều giữ nguyên. Dao động vừa (1, 0, −1, 0) thì hai mẫu cách hai bước trái dấu nên triệt tiêu hẳn. Giống bộ khử tiếng ù: chặn đúng một tần số, để các tần số khác đi qua.',
+  H: 'H(e<sup>jω</sup>) = ½ + ½e<sup>−j2ω</sup> = e<sup>−jω</sup>·cos ω', mag: '|H| = |cos ω|: bằng 1 ở ω = 0 và ω = π, rơi về 0 ở ω = π/2.', tip: 'h(n) = [½, 0, ½]: số dương, số 0, số dương.'}
+];
+const VPR = [['① Đứng yên (ω = 0)', 0, n => 1], ['② Dao động vừa (ω = π/2)', PI / 2, n => [1, 0, -1, 0][n % 4]], ['③ Nhanh nhất (ω = π)', PI, n => n % 2 ? -1 : 1]];
+function renderVd(){
+  let h = '';
+  VD.forEach((e, i) => {
+    const rows = VPR.map(([t, w, f]) => {
+      const x = Array.from({length: 10}, (_, n) => f(n)), y = filt(e.b, e.a, x), g = cabs(Hw(e.b, e.a, w));
+      const s = v => fmt(Math.abs(v) < 1e-9 ? 0 : v, 2);
+      return `<tr><td>${t}</td><td class="m">${x.slice(2).map(s).join('  ')}</td><td class="m">${y.slice(2).map(s).join('  ')}</td><td class="m"><b>${fmt(g, 3)}</b></td></tr>`;
+    }).join('');
+    h += `<div class="card"><h2>Ví dụ ${i + 1}: ${e.k}</h2>
+      <p class="math big">${e.eq}</p><p>${e.say}</p>
+      <div class="step"><b>Bước 1. Đọc h(n).</b> Cho x(n) = xung đơn vị (1, 0, 0…) thì y(n) chính là h(n). ${e.tip}</div>
+      <div class="plot" id="vd-h${i}"></div>
+      <div class="step"><b>Bước 2. Tính H(e<sup>jω</sup>).</b> Thay vào công thức Σh(n)e<sup>−jωn</sup>:<br><span class="math">${e.H}</span><br>${e.mag}</div>
+      <div class="step"><b>Bước 3. Thử ba tín hiệu.</b> Bảng cho tám mẫu (bỏ hai mẫu đầu vì hệ chưa “nóng máy”). Cột cuối là hệ số nhân |H| tại tần số đó.
+      <div class="tbl-wrap"><table class="t"><tr><th>Tín hiệu vào</th><th>x(n), n = 2…9</th><th>y(n), n = 2…9</th><th>|H|</th></tr>${rows}</table></div></div>
+      <div class="plot" id="vd-m${i}"></div>
+      <div class="step"><b>Bước 4. Kết luận.</b> <span class="res math" style="display:inline-block"><b>${e.k}</b></span> (máy xác định độc lập từ đồ thị: <b>${kindOf(W2.map(w => cabs(Hw(e.b, e.a, w))))}</b>).</div></div>`;
+  });
+  $('vd-list').innerHTML = h;
+  VD.forEach((e, i) => {
+    const n = [0, 1, 2, 3, 4, 5], hv = n.map(k => k < e.b.length ? e.b[k] : 0);
+    stemPlot($('vd-h' + i), {nmin: 0, nmax: 5, series: [{n, v: hv, color: COL.x}], height: 170, label: 'Đáp ứng xung h(n)'});
+    const m = W2.map(w => cabs(Hw(e.b, e.a, w)));
+    linePlot($('vd-m' + i), {x: W2, series: [{y: m, color: COL.x, w: 2.4}], ylabel: '|H|', label: 'Đáp ứng biên độ', height: 200, ymin: 0, ymax: 1.1, dots: [0, PI / 2, PI].map(w => ({x: w, y: cabs(Hw(e.b, e.a, w)), color: COL.y, r: 6, label: fmt(cabs(Hw(e.b, e.a, w)), 2)}))});
+  });
+  $('vd-sum').innerHTML = `<table class="t"><tr><th>Phương trình</th><th>|H| tại ①<br>ω = 0</th><th>|H| tại ②<br>ω = π/2</th><th>|H| tại ③<br>ω = π</th><th>Loại</th></tr>${VD.map(e => `<tr><td class="m">${e.eq}</td>${[0, PI / 2, PI].map(w => `<td class="m">${fmt(cabs(Hw(e.b, e.a, w)), 2)}</td>`).join('')}<td><b>${e.k}</b></td></tr>`).join('')}</table>`;
+}
+
 /* ---------- TAB NHẬN DẠNG BỘ LỌC ---------- */
 const ND = {w1: 0.08, w2: 0.8};
 function kindOf(m){
@@ -562,7 +636,7 @@ $('fr-w0').addEventListener('input', () => { FR.w0 = parseFloat($('fr-w0').value
 $('ml-n').addEventListener('input', renderMl);
 Lab.copy('ml-copy', 'ml-code'); Lab.copy('ml-copy2', 'ml-adv');
 syncInputs();
-Lab.init({zf: renderZf, hh: renderHh, fr: renderFr, nd: renderNd, ml: renderMl, ex: renderEx}, 'fr-tab', 'zf');
+Lab.init({zf: renderZf, hh: renderHh, fr: renderFr, vd: renderVd, nd: renderNd, ml: renderMl, ex: renderEx}, 'fr-tab', 'zf');
 
 </script>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>
