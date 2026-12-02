@@ -48,7 +48,8 @@
       <button class="tab" role="tab" data-tab="zf" id="tb-zf"><span class="no">1</span>Fourier và Z</button>
       <button class="tab" role="tab" data-tab="hh" id="tb-hh"><span class="no">2</span>Đánh giá hình học</button>
       <button class="tab" role="tab" data-tab="fr" id="tb-fr"><span class="no">3</span>Đáp ứng tần số</button>
-      <button class="tab" role="tab" data-tab="ml" id="tb-ml"><span class="no">4</span>MATLAB freqz</button>
+      <button class="tab" role="tab" data-tab="nd" id="tb-nd"><span class="no">4</span>Nhận dạng bộ lọc</button>
+      <button class="tab" role="tab" data-tab="ml" id="tb-ml"><span class="no">5</span>MATLAB freqz</button>
       <button class="tab" role="tab" data-tab="ex" id="tb-ex"><span class="no">BT</span>Bài tập</button>
     </div>
     <button class="toggle" id="toggleCtl" aria-pressed="false" aria-label="Ẩn hoặc hiện bảng điều khiển"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><line x1="9.5" y1="4" x2="9.5" y2="20" stroke="currentColor" stroke-width="2"/></svg><span id="toggleTxt">Ẩn bảng điều khiển</span></button>
@@ -177,6 +178,86 @@
         <p id="fr-sin-t"></p>
         <div class="plot" id="fr-sin"></div>
         <div id="fr-sin-l"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3b. NHẬN DẠNG BỘ LỌC ============ -->
+<section class="tabpanel" id="p-nd" hidden>
+  <div class="panel-grid">
+    <aside class="controls">
+      <div class="field"><span class="lbl">Tử số b₀ b₁ b₂ …</span><input type="text" class="sys-b" value="1"></div>
+      <div class="field"><span class="lbl">Mẫu số a₀ a₁ a₂ …</span><input type="text" class="sys-a" value="1 -0,5"></div>
+      <div class="field"><span class="lbl">Ví dụ</span>
+        <div class="chips">
+          <button class="chip small" data-sys="1|1 -0,5">Mẫu a: thông thấp</button>
+          <button class="chip small" data-sys="1 -0,5|1">Mẫu b: thông cao</button>
+          <button class="chip small" data-sys="1 2 1|1 -0,5 0,25">Cơ bản 4</button>
+          <button class="chip small" data-sys="1 -0,9 0,81|1 -0,6 0,36">Cơ bản 2</button>
+          <button class="chip small" data-sys="0,5 0 -0,32|1 -0,5 0,25">Cơ bản 1</button>
+          <button class="chip small" data-sys="0,15 0 -0,15|1 -0,5 0,7">Cơ bản 7</button>
+        </div></div>
+      <div class="field"><span class="lbl">Sóng chậm ω₁ (phần của π)</span>
+        <div class="rangeRow"><input type="range" id="nd-w1" min="0.02" max="0.98" step="0.01" value="0.08"><output id="nd-w1o"></output></div></div>
+      <div class="field"><span class="lbl">Sóng nhanh (nhiễu) ω₂ (phần của π)</span>
+        <div class="rangeRow"><input type="range" id="nd-w2" min="0.02" max="0.98" step="0.01" value="0.8"><output id="nd-w2o"></output></div></div>
+    </aside>
+    <div class="out">
+      <div class="card">
+        <h2>Biết H(e<sup>jω</sup>) là biết bộ lọc thuộc loại nào</h2>
+        <div class="intro">
+          <div class="why"><b>Vì sao cần</b>Cả buổi 6 xoay quanh một hàm: H(e<sup>jω</sup>). Nó cho biết hệ nhân mỗi tần số lên bao nhiêu lần (|H|) và làm lệch pha bao nhiêu (φ). Giống nút bass/treble của loa: mỗi dải tần có một hệ số riêng.</div>
+          <div class="what"><b>Cách nhận dạng</b>Nhìn hình dạng đường |H| từ ω = 0 đến π. Chỗ nào cao thì tần số đó đi qua, chỗ nào thấp thì bị chặn.</div>
+          <div class="use"><b>Áp dụng</b>Thông thấp: khử nhiễu rè. Thông cao: cắt tiếng ù nền. Thông dải: dò một kênh radio. Chắn dải: khử tiếng ù điện 50 Hz.</div>
+        </div>
+        <div class="tbl-wrap"><table class="t"><tr><th>Hình dạng |H(ω)|</th><th>Loại</th><th>Nhận ra nhanh trên mặt phẳng z</th></tr>
+          <tr><td>Cao ở ω thấp, thấp ở ω cao</td><td><b>Thông thấp</b></td><td>Cực gần z = 1, hoặc không tại z = −1</td></tr>
+          <tr><td>Thấp ở ω thấp, cao ở ω cao</td><td><b>Thông cao</b></td><td>Không tại z = 1, hoặc cực gần z = −1</td></tr>
+          <tr><td>Chỉ cao ở dải giữa</td><td><b>Thông dải</b></td><td>Cực gần vòng tròn ở góc giữa, không tại z = ±1</td></tr>
+          <tr><td>Cao hai đầu, lõm ở giữa</td><td><b>Chắn dải</b></td><td>Không trên vòng tròn ở góc giữa, cực đi kèm cùng góc</td></tr></table></div>
+        <p class="key">Ẩn dụ dễ nhớ: <b>điểm không là chiếc đinh ghim kéo đồ thị xuống</b>, <b>điểm cực là nam châm hút đồ thị lên</b>. M = e<sup>jω</sup> chạy tới gần cái nào thì đồ thị chịu tác động của cái đó.</p>
+      </div>
+      <div class="card">
+        <h2>Giải từng bước nhận dạng hệ đang nhập</h2>
+        <div id="nd-head"></div>
+        <ol class="steps" id="nd-steps"></ol>
+      </div>
+      <div class="card">
+        <div class="plot-hd"><h3>Đáp ứng biên độ |H(e<sup>jω</sup>)|</h3></div>
+        <div class="plot" id="nd-m"></div>
+        <div class="plot-hd"><h3>Đáp ứng pha (độ)</h3></div>
+        <div class="plot" id="nd-p"></div>
+      </div>
+      <div class="card">
+        <h2>Cho tín hiệu đi qua: thấy bộ lọc “lọc” bằng mắt</h2>
+        <p id="nd-sin-t"></p>
+        <div class="plot" id="nd-sin"></div>
+        <div id="nd-sin-l"></div>
+      </div>
+      <div class="card">
+        <h2>Tự thiết kế: kéo cực và không</h2>
+        <p>Kéo dấu <b style="color:#BE123C">×</b> (cực) hoặc <b style="color:#047857">○</b> (không) trên mặt phẳng z, bằng chuột hoặc ngón tay. Điểm đối xứng qua trục thực đi theo để hệ số luôn là số thực. Đồ thị |H| đổi ngay và máy tự kết luận loại bộ lọc.</p>
+        <div class="chips" id="dz-pre">
+          <button class="chip small" data-p="lp">Thông thấp</button>
+          <button class="chip small" data-p="hp">Thông cao</button>
+          <button class="chip small" data-p="bp">Thông dải</button>
+          <button class="chip small" data-p="bs">Chắn dải</button>
+        </div>
+        <div class="two" style="margin-top:10px">
+          <div><div class="zbox" id="dz-z" style="touch-action:none"></div></div>
+          <div>
+            <div class="field"><span class="lbl">Bán kính cực r<sub>p</sub></span><div class="rangeRow"><input type="range" id="dz-rp" min="0" max="1.3" step="0.01"><output id="dz-rpo"></output></div></div>
+            <div class="field"><span class="lbl">Góc cực θ<sub>p</sub> (phần của π)</span><div class="rangeRow"><input type="range" id="dz-tp" min="0" max="1" step="0.005"><output id="dz-tpo"></output></div></div>
+            <div class="field"><span class="lbl">Bán kính không r<sub>z</sub> (0 = bỏ cặp không phức)</span><div class="rangeRow"><input type="range" id="dz-rz" min="0" max="1.3" step="0.01"><output id="dz-rzo"></output></div></div>
+            <div class="field"><span class="lbl">Góc không θ<sub>z</sub> (phần của π)</span><div class="rangeRow"><input type="range" id="dz-tz" min="0" max="1" step="0.005"><output id="dz-tzo"></output></div></div>
+            <label class="switch"><input type="checkbox" id="dz-z1"> thêm không tại z = +1</label>
+            <label class="switch"><input type="checkbox" id="dz-zm1"> thêm không tại z = −1</label>
+          </div>
+        </div>
+        <div class="plot" id="dz-m"></div>
+        <div id="dz-res"></div>
+        <button class="btn" id="dz-use">Đưa hệ này sang các tab khác (b, a)</button>
       </div>
     </div>
   </div>
@@ -349,6 +430,100 @@ function renderMl(){
   $('ml-adv-r').innerHTML = ps.err ? '' : `<p class="key">Kết quả Bài 3: p = ${ps.res.map(o => fmt(o.p.re, 4)).join('; ')} (hai cực), r = ${ps.res.map(o => fmt(o.r.re, 4)).join('; ')}, k = []. Tức X(z) = ${ps.res.map(o => `${fmt(o.r.re, 4)}/(1 − ${fmt(o.p.re, 4)}z⁻¹)`).join(' + ')}.</p>`;
 }
 
+/* ---------- TAB NHẬN DẠNG BỘ LỌC ---------- */
+const ND = {w1: 0.08, w2: 0.8};
+function kindOf(m){
+  const pk = Math.max(...m); if (pk < 1e-12) return '—';
+  const q = m.map(v => v / pk), n = q.length;
+  const avg = (a, b) => { let s = 0, c = 0; for (let i = Math.floor(a * (n - 1)); i <= Math.ceil(b * (n - 1)); i++){ s += q[i]; c++; } return s / c; };
+  const lo = avg(0, 0.1), hi = avg(0.9, 1), mid = Math.max(...q.slice(Math.floor(0.25 * (n - 1)), Math.ceil(0.75 * (n - 1)) + 1)), mn = Math.min(...q);
+  if (mn > 0.85) return 'Toàn thông';
+  if (lo > 0.65 && hi > 0.65 && mn < 0.6) return 'Chắn dải';
+  if (lo > 0.6 && hi < 0.45) return 'Thông thấp';
+  if (lo < 0.45 && hi > 0.6) return 'Thông cao';
+  if (lo < 0.45 && hi < 0.45 && mid > 0.65) return 'Thông dải';
+  return 'Dạng khác';
+}
+function renderNd(){
+  $('nd-w1o').textContent = piStr(ND.w1 * PI); $('nd-w2o').textContent = piStr(ND.w2 * PI);
+  const P = pzOf(SYS.b, SYS.a), rmax = P.ps.length ? Math.max(...P.ps.map(cabs)) : 0, ok = rmax < 1 - 1e-9;
+  const Hs = W2.map(Hsys), m = Hs.map(cabs), ph = unwrap(Hs.map(carg)).map(v => v * 180 / PI);
+  const kd = kindOf(m), pk = Math.max(...m), ipk = m.indexOf(pk), mn = Math.min(...m), imn = m.indexOf(mn);
+  const ps = P.ps.filter(p => cabs(p) > 1e-6), nearP = ps.length ? ps.reduce((u, p) => cabs(p) > cabs(u) ? p : u, ps[0]) : null;
+  const onC = P.zs.filter(z => Math.abs(cabs(z) - 1) < 1e-3);
+  const marks = [[0, 'ω = 0 (z = 1)'], [PI / 2, 'ω = π/2 (z = j)'], [PI, 'ω = π (z = −1)']];
+  const st = [];
+  st.push(`<b>Bước 1. Viết đúng dạng.</b> <span class="math">${sysStr()}</span>. Tử và mẫu theo z⁻¹, bậc thiếu điền 0.<br><i>Vai trò: các công thức sau chỉ đúng khi hệ số xếp theo z⁰, z⁻¹, z⁻²…</i>`);
+  st.push(`<b>Bước 2. Tìm cực và không.</b> Không: ${P.zs.length ? P.zs.map(z => `${fmtc(z, 3)} (|z| = ${fmt(cabs(z), 3)})`).join('; ') : 'không có'}. Cực: ${P.ps.length ? P.ps.map(z => `${fmtc(z, 3)} (|z| = ${fmt(cabs(z), 3)})`).join('; ') : 'không có (hệ FIR)'}.<br>${ok ? 'Mọi cực nằm trong vòng tròn đơn vị: hệ nhân quả <b>ổn định</b>, H(e<sup>jω</sup>) tồn tại.' : '<b style="color:#BE123C">Có cực với |z| ≥ 1: hệ nhân quả không ổn định.</b> Đồ thị vẫn vẽ được nhưng không dùng như bộ lọc nhân quả.'}<br><i>Vai trò: dự đoán hình dạng đồ thị và kiểm tra hệ có dùng được không.</i>`);
+  st.push(`<b>Bước 3. Tính ba điểm mốc</b> (thay z = e<sup>jω</sup>): ${marks.map(([w, t]) => { const H = Hsys(w); return `${t}: |H| = ${fmt(cabs(H), 3)}, pha ${fmt(carg(H) * 180 / PI, 1)}°`; }).join('; ')}.<br><i>Vai trò: ba mốc để tự kiểm tra đồ thị MATLAB. Mẹo: H(1) = tổng b ÷ tổng a; H(−1) dùng dấu xen kẽ + − +.</i>`);
+  st.push(`<b>Bước 4. Đọc đồ thị.</b> |H| lớn nhất ${fmt(pk, 3)} tại ω ≈ ${fmt(W2[ipk] / PI, 3)}π; nhỏ nhất ${fmt(mn, 3)} tại ω ≈ ${fmt(W2[imn] / PI, 3)}π.${nearP ? ` Cực sát vòng tròn nhất ở góc ≈ ${fmt(Math.abs(carg(nearP)) / PI, 3)}π: nam châm hút đồ thị lên quanh đó.` : ''}${onC.length ? ` Không nằm trên vòng tròn ở góc ≈ ${onC.map(z => fmt(Math.abs(carg(z)) / PI, 3) + 'π').join(', ')}: đinh ghim đóng |H| = 0 đúng tại đó.` : ''}<br><i>Vai trò: giải thích vì sao đồ thị có dạng đó, nối đồ thị với vị trí cực, không.</i>`);
+  st.push(`<b>Bước 5. Kết luận.</b> Loại bộ lọc: <b>${kd}</b>. ${classify(m, W2) || ''}<br><i>Vai trò: trả lời câu hỏi “hệ này dùng để làm gì”.</i>`);
+  $('nd-head').innerHTML = `<span class="res math" style="display:inline-block"><b>${kd}</b>${ok ? '' : ' · không ổn định'}</span>`;
+  $('nd-steps').innerHTML = st.map(x => `<li><div>${x}</div></li>`).join('');
+  linePlot($('nd-m'), {x: W2, series: [{y: m, color: COL.x, w: 2.4}], ylabel: '|H|', label: 'Đáp ứng biên độ', vlines: [{x: ND.w1 * PI, color: '#64748B', dash: '3 3'}, {x: ND.w2 * PI, color: '#64748B', dash: '3 3'}]});
+  linePlot($('nd-p'), {x: W2, series: [{y: ph, color: COL.y, w: 2.2}], ylabel: 'độ', label: 'Đáp ứng pha'});
+  // tín hiệu qua bộ lọc
+  const w1 = ND.w1 * PI, w2 = ND.w2 * PI, H1 = Hsys(w1), H2 = Hsys(w2), L = 64, n = [], x = [];
+  for (let i = 0; i < L; i++){ n.push(i); x.push(Math.cos(w1 * i) + Math.cos(w2 * i)); }
+  $('nd-sin-t').innerHTML = `Vào x(n) = cos(ω₁n) + cos(ω₂n). Mỗi sóng chỉ bị nhân biên độ và lệch pha, không trộn lẫn: sóng chậm còn <b>${Math.round(cabs(H1) * 100)}%</b>, sóng nhanh còn <b>${Math.round(cabs(H2) * 100)}%</b> (so với biên độ vào 1). Ví dụ dễ hiểu: chọn “Mẫu a: thông thấp” rồi để ω₂ = 0,8π thì nhiễu nhanh bị nén còn một nửa trở xuống, sóng chậm gần như còn nguyên.`;
+  if (ok){
+    const y = filt(SYS.b, SYS.a, x);
+    stemPlot($('nd-sin'), {nmin: 0, nmax: L - 1, series: [{n, v: x, color: '#94A3B8'}, {n, v: y, color: COL.y}], height: 240, label: 'Đầu vào và đầu ra'});
+    $('nd-sin-l').innerHTML = legendHTML([['#94A3B8', 'x(n) vào'], [COL.y, 'y(n) ra']]);
+  } else { $('nd-sin').innerHTML = ''; $('nd-sin-l').innerHTML = '<div class="warn">Hệ không ổn định nên đầu ra tăng vô hạn, không minh họa.</div>'; }
+}
+
+/* ---------- Thiết kế bằng cách kéo cực – không ---------- */
+const DZ = {rp: 0.8, tp: 0.12, rz: 0, tz: 0.5, z1: false, zm1: true};
+const DZP = {lp: {rp: 0.8, tp: 0.12, rz: 0, tz: 0.5, z1: false, zm1: true}, hp: {rp: 0.8, tp: 0.88, rz: 0, tz: 0.5, z1: true, zm1: false}, bp: {rp: 0.9, tp: 0.4, rz: 0, tz: 0.5, z1: true, zm1: true}, bs: {rp: 0.85, tp: 0.4, rz: 1, tz: 0.4, z1: false, zm1: false}};
+const dzGeo = {S: 300, k: 100};
+function dzBuild(){
+  const pp = C(DZ.rp * Math.cos(DZ.tp * PI), DZ.rp * Math.sin(DZ.tp * PI)), zz = C(DZ.rz * Math.cos(DZ.tz * PI), DZ.rz * Math.sin(DZ.tz * PI));
+  const Z = [], Pl = [pp, cconj(pp)];
+  if (DZ.rz > 0.001){ Z.push(zz, cconj(zz)); } if (DZ.z1) Z.push(C(1)); if (DZ.zm1) Z.push(C(-1));
+  while (Pl.length < Z.length) Pl.push(C(0));
+  const N = Pl.length, pz = polyFromRoots(Z), a = polyFromRoots(Pl); let b = Array(N - Z.length).fill(0).concat(pz);
+  const mx = Math.max(...W2.map(w => cabs(Hw(b, a, w)))); if (isFinite(mx) && mx > 1e-12) b = b.map(v => v / mx);
+  return {Z, Pl, b, a, pp, zz};
+}
+function dzDraw(D){
+  const el = $('dz-z'), S = Math.max(260, Math.min(el.clientWidth || 340, 380)), ext = 1.5, c = S / 2, k = (S / 2 - 20) / ext; dzGeo.S = S; dzGeo.k = k;
+  const X = z => c + z.re * k, Y = z => c - z.im * k;
+  let s = `<svg width="${S}" height="${S}" viewBox="0 0 ${S} ${S}" style="touch-action:none" role="img" aria-label="Mặt phẳng z kéo cực không"><rect x="4" y="4" width="${S - 8}" height="${S - 8}" rx="8" fill="#fff" stroke="#E2E8F0"/>`;
+  s += `<line x1="10" x2="${S - 10}" y1="${c}" y2="${c}" stroke="#94A3B8"/><line x1="${c}" x2="${c}" y1="10" y2="${S - 10}" stroke="#94A3B8"/><circle cx="${c}" cy="${c}" r="${k}" fill="none" stroke="#142B4A" stroke-width="1.6"/>`;
+  D.Z.forEach(z => { s += `<circle cx="${X(z)}" cy="${Y(z)}" r="8" fill="#fff" stroke="#047857" stroke-width="2.4"/>`; });
+  D.Pl.forEach(z => { const x = X(z), y = Y(z); s += `<path d="M${x - 7} ${y - 7}L${x + 7} ${y + 7}M${x - 7} ${y + 7}L${x + 7} ${y - 7}" stroke="#BE123C" stroke-width="2.8"/>`; });
+  s += `<text x="${S - 14}" y="${c - 6}" text-anchor="end" font-size="11.5" fill="#64748B">Re</text><text x="${c + 6}" y="20" font-size="11.5" fill="#64748B">Im</text></svg>`;
+  el.innerHTML = s;
+}
+function renderDz(){
+  [['rp', 2], ['tp', 3], ['rz', 2], ['tz', 3]].forEach(([k, d]) => { $('dz-' + k).value = DZ[k]; $('dz-' + k + 'o').textContent = k[0] === 't' ? fmt(DZ[k], d) + 'π' : fmt(DZ[k], d); });
+  $('dz-z1').checked = DZ.z1; $('dz-zm1').checked = DZ.zm1;
+  const D = dzBuild(); dzDraw(D);
+  const m = W2.map(w => cabs(Hw(D.b, D.a, w))), kd = kindOf(m);
+  linePlot($('dz-m'), {x: W2, series: [{y: m, color: COL.x, w: 2.4}], ylabel: '|H|', label: 'Đáp ứng biên độ của hệ vừa thiết kế (đỉnh chuẩn hóa = 1)'});
+  const ok = DZ.rp < 1 - 1e-9;
+  $('dz-res').innerHTML = `<div class="res math">Kết luận tự động: <b>${kd}</b>${ok ? ' · cực |z| = ' + fmt(DZ.rp, 2) + ' &lt; 1, ổn định' : ' · <span style="color:#BE123C">cực |z| ≥ 1, không ổn định (nhân quả)</span>'}<br>b = [${D.b.map(v => fmt(v, 4)).join(', ')}], a = [${D.a.map(v => fmt(v, 4)).join(', ')}]</div>`;
+}
+(function(){
+  const box = $('dz-z'); let act = null;
+  const pos = ev => { const r = box.getBoundingClientRect(), svg = box.querySelector('svg'), q = svg ? svg.getBoundingClientRect() : r; return {x: (ev.clientX - q.left - q.width / 2) / dzGeo.k, y: -(ev.clientY - q.top - q.height / 2) / dzGeo.k}; };
+  box.addEventListener('pointerdown', ev => {
+    const p = pos(ev), yy = Math.abs(p.y), ap = {x: DZ.rp * Math.cos(DZ.tp * PI), y: DZ.rp * Math.sin(DZ.tp * PI)}, az = {x: DZ.rz * Math.cos(DZ.tz * PI), y: DZ.rz * Math.sin(DZ.tz * PI)};
+    const dp = Math.hypot(p.x - ap.x, yy - ap.y), dzz = DZ.rz > 0.001 ? Math.hypot(p.x - az.x, yy - az.y) : 9;
+    if (Math.min(dp, dzz) * dzGeo.k < 30){ act = dp <= dzz ? 'p' : 'z'; try { box.setPointerCapture(ev.pointerId); } catch (e) {} move(ev); }
+  });
+  function move(ev){ if (!act) return; const p = pos(ev), yy = Math.abs(p.y); let r = Math.min(1.3, Math.hypot(p.x, yy)), t = Math.atan2(yy, p.x) / PI; r = Math.round(r * 100) / 100; t = Math.round(t * 200) / 200; if (act === 'p'){ DZ.rp = r; DZ.tp = t; } else { DZ.rz = r; DZ.tz = t; } renderDz(); }
+  box.addEventListener('pointermove', move); box.addEventListener('pointerup', () => act = null); box.addEventListener('pointercancel', () => act = null);
+})();
+['rp', 'tp', 'rz', 'tz'].forEach(k => $('dz-' + k).addEventListener('input', () => { DZ[k] = parseFloat($('dz-' + k).value); renderDz(); }));
+$('dz-z1').addEventListener('change', () => { DZ.z1 = $('dz-z1').checked; renderDz(); });
+$('dz-zm1').addEventListener('change', () => { DZ.zm1 = $('dz-zm1').checked; renderDz(); });
+$('dz-pre').addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b){ Object.assign(DZ, DZP[b.dataset.p]); renderDz(); } });
+$('dz-use').addEventListener('click', () => { const D = dzBuild(); SYS = {b: D.b, a: D.a}; syncInputs(); renderNd(); window.scrollTo({top: 0, behavior: 'smooth'}); });
+$('nd-w1').addEventListener('input', () => { ND.w1 = parseFloat($('nd-w1').value); renderNd(); });
+$('nd-w2').addEventListener('input', () => { ND.w2 = parseFloat($('nd-w2').value); renderNd(); });
+
 /* ---------- BÀI TẬP ---------- */
 const EX = [
  {g: 'A', id: 'A1', t: 'Ví dụ bài giảng 6.1.1', q: 'Cho x₁(n) = (1/2)ⁿu(n), x₂(n) = 2ⁿu(n). Tìm X₁(z), X₂(z), X₁(e<sup>jω</sup>), X₂(e<sup>jω</sup>).', s: ['X₁(z) = 1/(1 − ½z⁻¹), ROC |z| > 1/2: chứa vòng tròn đơn vị.', 'X₂(z) = 1/(1 − 2z⁻¹), ROC |z| > 2: không chứa vòng tròn đơn vị.', 'Thay z = e<sup>jω</sup> vào X₁.'], a: 'X₁(e<sup>jω</sup>) = 1/(1 − ½e<sup>−jω</sup>); X₂(e<sup>jω</sup>) không tồn tại.', m: 'Fourier là Z "đi dạo" trên vòng tròn |z| = 1; ROC không chứa vòng tròn thì không đi được.', load: {tab: 'zf', b: '1', a: '1 -0,5'}},
@@ -387,7 +562,7 @@ $('fr-w0').addEventListener('input', () => { FR.w0 = parseFloat($('fr-w0').value
 $('ml-n').addEventListener('input', renderMl);
 Lab.copy('ml-copy', 'ml-code'); Lab.copy('ml-copy2', 'ml-adv');
 syncInputs();
-Lab.init({zf: renderZf, hh: renderHh, fr: renderFr, ml: renderMl, ex: renderEx}, 'fr-tab', 'zf');
+Lab.init({zf: renderZf, hh: renderHh, fr: renderFr, nd: renderNd, ml: renderMl, ex: renderEx}, 'fr-tab', 'zf');
 
 </script>
 <script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>
