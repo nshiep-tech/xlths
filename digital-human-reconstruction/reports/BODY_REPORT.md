@@ -13,3 +13,4 @@
 - Tốt lên: bán kính cong của mông 78 thành 111 mm (ảnh 125 mm); lệch tai 10,9 thành 7,6; loang mặt bên trái 18,3 thành 14,3; trùng bóng góc nghiêng 0,928 thành 0,961; viền 95% mặt trước 13,1 thành 10,2 mm.
 - Xấu đi theo số: loang mặt trước 4,0 thành 10,7, góc chếch 6,7 thành 15,6 (da được lấp đều, bỏ bóng đổ của tóc có trong ảnh); điểm nhận dạng góc nghiêng 0,346 thành 0,115 (lọn tóc che mặt, ảnh nghiêng không có lọn này).
 - Còn thiếu: lọn tóc hơi đặc, móng tay mờ, khớp khuỷu và nách khi giơ tay còn gấp, tay cầm tạ chưa khít.
+- Kiểm chéo bằng PyTorch3D (thu nhỏ 1/4): độ trùng bóng với ảnh 0,922 / 0,953 / 0,899, còn kiem.py cho 0,924 / 0,961 / 0,901.
