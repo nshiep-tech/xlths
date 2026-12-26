@@ -26,6 +26,8 @@ for nd in J['nodes']:
     if 'mesh' not in nd: continue
     A = J['meshes'][nd['mesh']]['primitives'][0]['attributes']; V = acc(A['POSITION']); j, w = acc(A['JOINTS_0']).astype(int), acc(A['WEIGHTS_0']); W = np.zeros((len(V), len(nm))); np.add.at(W, (np.arange(len(V))[:, None], j), w)
     if nd['mesh'] in eye: W[:] = 0; W[:, ix[eye[nd['mesh']]]] = 1
+    for s in ('_l', '_r'):                                 # suon duoi nach theo than, khong theo tay (bot mang keo khi gio tay)
+        q = W[:, ix['upperarm'+s]]; than_ = W[:, [ix[k_] for k_ in ('spine_01', 'spine_02', 'spine_03', 'clavicle'+s)]].sum(1); k = q*(1-(1-ss(.1, .8, q))*ss(1.27, 1.20, V[:, 1])*(than_ > .02)); W[:, ix['spine_03']] += q-k; W[:, ix['upperarm'+s]] = k
     for s in ('_l', '_r'):
         d = H[ix['hand'+s]]-H[ix['lowerarm'+s]]; t = ((V-H[ix['lowerarm'+s]])@d)/(d@d); k = ss(.25, .95, t)*W[:, ix['lowerarm'+s]]; W[:, ix['lowerarm_twist'+s]] += k; W[:, ix['lowerarm'+s]] -= k     # van tang dan ve co tay
         for c, p in (('lowerarm', 'upperarm'), ('calf', 'thigh'), ('thigh', 'pelvis'), ('upperarm', 'clavicle')):
