@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nhân vật đi lại 3D</title>
+<meta name="claude:search" content="Interactive 3D walking character test. Tap the floor and she turns, walks there and stops; tap elsewhere to change direction mid-walk. Built on motion capture with foot locking. Works on phone and desktop.">
+<style>
+:root{color-scheme:light}*{box-sizing:border-box;margin:0}
+body{font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1d2433;background:#eceaf2;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+header{padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:#fff}
+header b{display:block;font-size:17px}header span{font-size:14px;color:#4c5870}
+#stage{flex:1;min-height:0;position:relative;touch-action:none}#stage canvas{display:block;outline:0}
+#msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px}#msg[hidden]{display:none}
+#stat{position:absolute;left:10px;top:8px;padding:2px 6px;border-radius:6px;background:rgba(255,255,255,.75);font-size:13px;color:#4c5870;font-variant-numeric:tabular-nums}
+nav{background:#fff;padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:grid;gap:8px;justify-content:center}
+.row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+#tt{text-align:center;font-size:15px;max-width:60ch}
+button{min-height:44px;padding:0 9px;border:1px solid #c9c4dc;border-radius:8px;background:#fff;color:#1d2433;font:inherit;font-size:15px;cursor:pointer}
+button[aria-pressed=true]{background:#dcd5f7;border-color:#6c5bb8}button:focus-visible{outline:3px solid #6c5bb8;outline-offset:1px}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script></head>
+<body>
+<header><b>NGUYỄN SỸ HIỆP</b><span>Trường Đại học Công nghệ Thông tin và Truyền thông, Đại học Thái Nguyên</span></header>
+<main id="stage"><div id="msg" role="status">Đang tải mô hình…</div><div id="stat"></div></main>
+<nav aria-label="Điều khiển">
+<p id="tt" role="status">Chạm vào sàn để cô ấy đi tới đó. Chạm chỗ khác giữa chừng để đổi hướng.</p>
+<div class="row"><button id="vong" aria-pressed="false">Đi tự do</button><button id="dung">Dừng</button><button id="quay">Quay sau</button><button id="ve">Về giữa</button></div>
+<div class="row" id="views"></div>
+</nav>
+<script type="module">
+import * as T from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { DongCo, xuongPhu, Q } from './dong.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const $ = s => document.querySelector(s), stage = $('#stage'), msg = $('#msg');
+const VIEWS = [['Theo sau', 180], ['Trước', 0], ['Chếch', 40], ['Ngang', 90]];
+$('#views').innerHTML = VIEWS.map(([n, a]) => `<button data-a="${a}">${n}</button>`).join('');
+try {
+  const r = new T.WebGLRenderer({ antialias: true }); r.setPixelRatio(Math.min(devicePixelRatio, 2)); stage.append(r.domElement);
+  const scene = new T.Scene(); scene.background = new T.Color('#eceaf2');
+  const cam = new T.PerspectiveCamera(22, 1, .05, 30), c = new OrbitControls(cam, r.domElement);
+  c.enablePan = false; c.enableDamping = true; c.minDistance = .8; c.maxDistance = 14; c.minPolarAngle = .5; c.maxPolarAngle = 1.54;
+  scene.add(new T.HemisphereLight('#ffffff', '#b9b4c8', 2)); const sun = new T.DirectionalLight('#fff', 2); cam.add(sun); scene.add(cam); sun.position.set(.5, .6, 1);
+  const mid = new T.Vector3(); let dist = 1, near = false;
+  const fit = () => { const w = stage.clientWidth, h = stage.clientHeight; r.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); dist = Math.max(1.15, .75 / cam.aspect) / Math.tan(11 * Math.PI / 180); };
+  const go = a => { const t = a * Math.PI / 180, e = .2; cam.position.set(mid.x + dist * Math.sin(t) * Math.cos(e), mid.y + dist * Math.sin(e), mid.z + dist * Math.cos(t) * Math.cos(e)); c.update(); };
+  const g = await new GLTFLoader().loadAsync('nguoi.glb');
+  const ms = []; let tri = 0;
+  g.scene.traverse(o => { if (!o.isMesh) return; o.frustumCulled = false; ms.push(o); tri += o.geometry.index.count / 3; const m = o.material, n = m.name; o.userData = { tex: m, n };
+    if (m.map) m.map.anisotropy = r.capabilities.getMaxAnisotropy();
+    if (n === 'toc') { m.transparent = true; m.alphaTest = .3; m.depthWrite = true; m.side = T.DoubleSide; o.renderOrder = 1; }
+    if (n === 'soi') { m.transparent = true; m.alphaTest = .02; m.depthWrite = false; m.side = T.DoubleSide; o.renderOrder = 2; } });
+  scene.add(g.scene); mid.set(0, .85, 0); c.target.copy(mid); fit(); go(25); msg.hidden = true;
+  const clip = await (await fetch('clip.json')).json(), m = new DongCo(clip);
+  const luoi = new T.GridHelper(12, 24, '#b9b2d6', '#d5d0e6'); luoi.position.y = .001; scene.add(luoi);
+  const bong = (() => { const k = document.createElement('canvas'); k.width = k.height = 128; const x = k.getContext('2d'), d = x.createRadialGradient(64, 64, 4, 64, 64, 62); d.addColorStop(0, 'rgba(60,50,90,.42)'); d.addColorStop(1, 'rgba(60,50,90,0)'); x.fillStyle = d; x.fillRect(0, 0, 128, 128); return new T.Mesh(new T.PlaneGeometry(.95, .95), new T.MeshBasicMaterial({ map: new T.CanvasTexture(k), transparent: true, depthWrite: false })); })(); bong.rotation.x = -Math.PI / 2; bong.position.y = .003; scene.add(bong);
+  const dich = new T.Mesh(new T.RingGeometry(.1, .14, 40), new T.MeshBasicMaterial({ color: '#6c5bb8', transparent: true, opacity: .8 })); dich.rotation.x = -Math.PI / 2; dich.position.y = .004; dich.visible = false; scene.add(dich);
+  addEventListener('resize', fit);
+  let vong = false, cho = 0; const den = (x, z) => { x = Q.clamp(x, -5, 5); z = Q.clamp(z, -5, 5); m.denDiem(x, z); dich.position.set(x, .004, z); dich.visible = true; };
+  let hx = 0, hy = 0, ht = 0; const ray = new T.Raycaster(), san = new T.Plane(new T.Vector3(0, 1, 0), 0), cham = new T.Vector3(); let nut = 0;
+  r.domElement.addEventListener('pointerdown', e => { nut++; hx = e.clientX; hy = e.clientY; ht = nut === 1 ? performance.now() : 0; }); addEventListener('pointercancel', () => { nut = 0; });
+  addEventListener('pointerup', e => { nut = Math.max(0, nut - 1); if (e.target !== r.domElement || Math.hypot(e.clientX - hx, e.clientY - hy) > 9 || performance.now() - ht > 450) return; const b = r.domElement.getBoundingClientRect(); ray.setFromCamera(new T.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), cam); if (ray.ray.intersectPlane(san, cham)) { datVong(false); den(cham.x, cham.z); } });
+  const datVong = x => { vong = x; $('#vong').setAttribute('aria-pressed', x); cho = 0; };
+  document.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.a) go(+b.dataset.a + m.yaw * 180 / Math.PI); else if (b.id === 'vong') datVong(!vong); else { datVong(false); if (b.id === 'dung') { m.dung(); dich.visible = false; } if (b.id === 'quay') { m.quayVe(Q.wrap(m.yaw + Math.PI)); dich.visible = false; } if (b.id === 've') den(0, 0); } });
+  window.__go = go; window.__m = m; window.__den = den; const st = { talk: false, smile: false };
+  // bieu cam: chop mat ngau nhien, noi thu, cuoi
+  const face = ms.filter(o => o.morphTargetDictionary), now = {}, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const put = (k, v, s = 1) => { now[k] = (now[k] || 0) + (v - (now[k] || 0)) * s; face.forEach(o => { const i = o.morphTargetDictionary[k]; if (i !== undefined) o.morphTargetInfluences[i] = now[k]; }); };
+  let next = 1500, hold = null;
+  const B = {}; g.scene.traverse(o => { if (o.isBone) B[o.name] = o; });
+  // ngon tay tha long: moi ngon cong nhe quanh truc doc ban tay
+  for (const [s, k] of [['_l', 1], ['_r', -1]]) { ['index', 'middle', 'ring', 'pinky'].forEach((n, i) => [10, 14, 9].forEach((a, l) => { B[n + '_0' + (l + 1) + s].quaternion.setFromEuler(new T.Euler(0, 0, -k * (a + i * 2.5) * Math.PI / 180)); })); }
+  const body = dt => { m.update(dt); for (const k in m.L) B[k].quaternion.fromArray(m.L[k]); B.pelvis.position.fromArray(m.P.pelvis).sub(B.Root.position); const x = xuongPhu(m.L); for (const k in x) { B[k].quaternion.fromArray(x[k].q); B[k].scale.setScalar(x[k].s); }
+    for (const s of 'lr') B['eye_' + s].quaternion.fromArray(Q.ry(m.matYaw)); bong.position.set(m.P.pelvis[0], .003, m.P.pelvis[2]); if (!m.dich) { dich.visible = false; if (vong && (cho += dt) > .8) { cho = 0; const a = Math.random() * 6.28, d = .8 + Math.random() * 1.8; den(Math.sin(a) * d, Math.cos(a) * d); } }
+    const k = 1 - Math.exp(-dt / .35), ox = (m.P.pelvis[0] - c.target.x) * k, oz = (m.P.pelvis[2] - c.target.z) * k; c.target.x += ox; c.target.z += oz; cam.position.x += ox; cam.position.z += oz; mid.copy(c.target); };
+  window.__ms = ms; window.__B = B; window.__body = body;
+  const act = t => { let b = 0; if (t > next + 220) next = t + 2200 + Math.random() * 3000; else if (t > next && !calm) b = Math.sin((t - next) / 220 * Math.PI);
+    put('eyeBlink_L', b); put('eyeBlink_R', b); const s = t / 1000, a = st.talk ? 1 : 0, w = Math.max(0, Math.sin(s * 9) * .6 + Math.sin(s * 14.3) * .4);
+    put('jawOpen', a * w * .38, .4); put('funnel', a * Math.max(0, Math.sin(s * 5.1)) * .4, .3); put('stretch', a * Math.max(0, Math.sin(s * 6.7 + 2)) * .3, .3); put('smile', st.smile ? .75 : a * .1, .12); put('browUp', a * Math.max(0, Math.sin(s * 1.3)) * .35, .1); };
+  window.__set = o => { hold = o; }; let n = 0, t0 = performance.now(), tr = t0; window.__dung = false;
+  r.setAnimationLoop(() => { if (hold) for (const k in hold) put(k, hold[k]); else act(performance.now()); { const q = performance.now(); if (!window.__dung) body((q - tr) / 1000); tr = q; } c.update(); r.render(scene, cam); n++; const t = performance.now(); if (t - t0 > 1000) { $('#stat').textContent = `${tri.toLocaleString('vi-VN')} tam giác, ${Math.round(n * 1000 / (t - t0))} hình/giây`; n = 0; t0 = t; } });
+} catch (e) { msg.hidden = false; msg.textContent = 'Không mở được mô hình 3D: ' + e.message; }
+</script></body></html>
