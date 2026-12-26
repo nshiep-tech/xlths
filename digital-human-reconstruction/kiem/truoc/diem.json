@@ -1,0 +1,57 @@
+{
+ "dau": {
+  "front": {
+   "da_lech": 0.93,
+   "da_loang": 4.02,
+   "do_loang_3d": 5.85,
+   "do_loang_anh": 5.95,
+   "toc_trung": 0.65,
+   "vien_mm": 4.64,
+   "vien95_mm": 19.95,
+   "nhan_dang": 0.657
+  },
+  "quarter": {
+   "da_lech": 2.4,
+   "da_loang": 6.68,
+   "do_loang_3d": 5.9,
+   "do_loang_anh": 5.25,
+   "toc_trung": 0.71,
+   "vien_mm": 3.63,
+   "vien95_mm": 21.36,
+   "nhan_dang": 0.649
+  },
+  "left": {
+   "da_lech": 5.98,
+   "da_loang": 18.25,
+   "do_loang_3d": 3.34,
+   "do_loang_anh": 4.27,
+   "toc_trung": 0.94,
+   "vien_mm": 0.42,
+   "vien95_mm": 3.8,
+   "tai_lech": 10.92,
+   "nhan_dang": 0.346
+  }
+ },
+ "nguoi": {
+  "truoc": {
+   "trung": 0.889,
+   "vien_mm": 4.636,
+   "vien95_mm": 13.05,
+   "mau_lech": 0.821
+  },
+  "trai": {
+   "trung": 0.928,
+   "vien_mm": 2.03,
+   "vien95_mm": 14.772,
+   "mau_lech": 4.833,
+   "mong_ban_kinh_3d_mm": 78.047,
+   "mong_ban_kinh_anh_mm": 124.796
+  },
+  "sau": {
+   "trung": 0.904,
+   "vien_mm": 2.9,
+   "vien95_mm": 12.263,
+   "mau_lech": 0.724
+  }
+ }
+}

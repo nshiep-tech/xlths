@@ -22,7 +22,12 @@ def pose():
         if b in chain: k = chain[b]+(n[-2:] if n[-2:] in ('_l', '_r') else ''); t = H[ix(k)]; t2 = P3(J[chain[b]], sg)
         else: t2 = P3(tl[b], sg)
         if b == 'hand': t = H[ix('middle_01'+n[-2:])]
-        h2 = P3(J[b], sg); u = t-h; u2 = t2-h2; L, L2 = np.linalg.norm(u), np.linalg.norm(u2); u /= L; u2 /= L2; v = np.cross(u, u2); c = u@u2; K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]); R = np.eye(3)+K+K@K/(1+c); la = 1.12; M = R @ (la*np.eye(3)+(np.clip(L2/L, .7, 1.6)-la)*np.outer(u, u)); A[n] = (M, h2-M@h)
+        h2 = P3(J[b], sg); u = t-h; u2 = t2-h2; L, L2 = np.linalg.norm(u), np.linalg.norm(u2); u /= L; u2 /= L2; v = np.cross(u, u2); c = u@u2; K = np.array([[0, -v[2], v[1]], [v[2], 0, -v[0]], [-v[1], v[0], 0]]); R = np.eye(3)+K+K@K/(1+c); la = .86 if b == 'hand' else 1.12; M = R @ (la*np.eye(3)+(np.clip(L2/L, .7, 1.6)-la)*np.outer(u, u)); A[n] = (M, h2-M@h)
+    for sd in ('_l', '_r'):                                              # khep ngon tay: huong ngon ve song song ngon giua
+        M, t = A['hand'+sd]; P = lambda n: M@H[ix(n+sd)]+t; mid = P('middle_03')-P('middle_01'); mid /= np.linalg.norm(mid)
+        sg = 1 if sd == '_l' else -1; dn = lambda *q: (lambda a: a/np.linalg.norm(a))(np.array([sg*q[0], q[1], q[2]]))
+        for f, k, tg, e_ in (('index', .9, dn(.40, .14, -.9), 1.22), ('middle', .9, dn(.44, 0, -.9), 1.22), ('ring', .9, dn(.44, -.10, -.9), 1.22), ('pinky', .85, dn(.42, -.22, -.9), 1.2), ('thumb', .9, dn(.27, -.05, -.96), 1.15)):   # huong va do dai ngon doc tren anh truoc + nghieng
+            h = P(f+'_01'); u = P(f+'_03')-h; u /= np.linalg.norm(u); v2 = u*(1-k)+tg*k; v2 /= np.linalg.norm(v2); c = np.cross(u, v2); K = np.array([[0, -c[2], c[1]], [c[2], 0, -c[0]], [-c[1], c[0], 0]]); R = (np.eye(3)+(e_-1)*np.outer(v2, v2))@(np.eye(3)+K+K@K/(1+u@v2)); A[f+'_01'+sd] = (R@M, h-R@M@H[ix(f+'_01'+sd)])
     A['Root'] = A['pelvis']
     for i, n in enumerate(names):
         if n not in A: A[n] = A[names[par[i]]]
@@ -78,6 +83,12 @@ def round_front(V, W, p=2.5, k=.9):
     """ao cang phia truoc: mat cat ngang tron deu, vai khong om theo co the"""
     x, y, z = V.T; a = arms(W); D = dens(V, body & (a < .5)); R = np.arange(290, 490, 5); zR = r2z(R); q = np.array([[np.abs(D[s, 0]).max(), D[s, 1].min(), D[s, 1].max()] for s in (np.abs(D[:, 2]-t) < .006 for t in zR)]); q[:, 0] = np.where(R < 412, np.maximum(q[R >= 412][0, 0], .125), q[:, 0]); hw, yf, yb = (np.interp(z, zR[::-1], g1(c, 1.5)[::-1]) for c in q.T); yc = (yf+yb)/2; t = yc-(yc-yf)*(1-np.clip(np.abs(x)/hw, 0, .97)**p)**(1/p)
     w = k*ss(r2z(485), r2z(440), z)*ss(r2z(300), r2z(335), z)*(1-ss(.05, .5, a))*ss(.0, -.02, y-yc)*body; return np.c_[x, y+(t-y)*w, z]
+def round_back(V, W, p=2.6, k=.8):
+    """mong: mat cat ngang tron day, het nhon; giu ranh giua nhe"""
+    x, y, z = V.T; a = arms(W); D = dens(V, body & (a < .5)); R = np.arange(500, 760, 5); zR = r2z(R); q = np.array([[np.abs(D[s, 0]).max(), D[s, 1].min(), D[s, 1].max()] for s in (np.abs(D[:, 2]-t) < .006 for t in zR)]); hw, yf, yb = (np.interp(z, zR[::-1], g1(c, 3)[::-1]) for c in q.T); yc = (yf+yb)/2; ax = np.abs(x)/hw; t = yc+(yb-yc)*(1-np.clip(np.abs(ax-.42)/.60, 0, .97)**p)**(1/p)*(1-.07*np.exp(-(ax/.12)**2))
+    w = k*ss(r2z(735), r2z(655), z)*ss(r2z(505), r2z(560), z)*(1-ss(.05, .5, a))*ss(.0, .025, y-yc)*body; return np.c_[x, y+(t-y)*w, z]
+def vn(V):
+    F = z_['F'][body[z_['F']].all(1)]; n = np.cross(V[F[:, 2]]-V[F[:, 0]], V[F[:, 3]]-V[F[:, 1]]); o = np.stack([np.bincount(F.ravel(), np.repeat(n[:, j], 4), len(V)) for j in range(3)], 1); return o/np.maximum(np.linalg.norm(o, axis=1), 1e-12)[:, None]
 def fitarms(V, H, W):
     """canh tay: be ngang vuong goc voi xuong theo anh truoc va sau"""
     a = arms(W)
@@ -105,7 +116,7 @@ def paint(V, T, view, col=None):
     for t in np.argsort(-d[T].mean(1)): cv2.fillConvexPoly(o, (P[T[t]]*16).round().astype(np.int32), (np.repeat(c[t], 3) if col is None else col[T[t]].mean(0)).tolist(), 8, 4)
     return o
 if __name__ == '__main__':
-    V, H, T_, W = pose(); T = tris(z_['F'][body[z_['F']].all(1)]); V0 = V; V = smooth(V, cloth(V, W), 14); V = smooth(V, cloth(V, W)*ss(r2z(470), r2z(420), V[:, 2])*ss(r2z(300), r2z(335), V[:, 2])*ss(.02, -.03, V[:, 1])*(1-ss(.05, .4, arms(W))), 40); V = fitarms(fitrows(V, W), H, W); V = smooth(V, body*ss(r2z(1100), r2z(1060), V[:, 2])*(1-ss(r2z(250), r2z(225), V[:, 2]))*(1-ss(r2z(585), r2z(600), V[:, 2])*0)*(V[:, 0].__abs__() < .27), 3); V = fitrows(V, W, 2); V = round_front(V, W); V = smooth(V, cloth(V, W), 4); np.savez_compressed(W_+'/than.npz', V=V, H=H, T=T_, W=W); o = []
+    V, H, T_, W = pose(); T = tris(z_['F'][body[z_['F']].all(1)]); V0 = V; V = smooth(V, cloth(V, W), 14); V = smooth(V, cloth(V, W)*ss(r2z(470), r2z(420), V[:, 2])*ss(r2z(300), r2z(335), V[:, 2])*ss(.02, -.03, V[:, 1])*(1-ss(.05, .4, arms(W))), 40); V = fitarms(fitrows(V, W), H, W); V = smooth(V, body*ss(r2z(1100), r2z(1060), V[:, 2])*(1-ss(r2z(250), r2z(225), V[:, 2]))*(1-ss(r2z(585), r2z(600), V[:, 2])*0)*(V[:, 0].__abs__() < .27), 3); V = fitrows(V, W, 2); V = round_front(V, W); V = round_back(V, W); V = smooth(V, cloth(V, W), 4); V = fitrows(V, W, 2); V = V+vn(V)*.0012*(body*ss(r2z(250), r2z(300), V[:, 2]))[:, None]; V = smooth(V, body*np.exp(-((V[:, 2]-r2z(601))/(13*S))**2)*(arms(W) > .5), 10); np.savez_compressed(W_+'/than.npz', V=V, H=H, T=T_, W=W); o = []
     for k in ('truoc', 'trai', 'sau'):
         for v in (V0, V):
             im = paint(v, T, k); m = np.zeros((1254, 500), np.uint8); sh = {'truoc': 250-CX['truoc'], 'sau': 250-(CX['sau']-823), 'trai': 190-(SX-491)}[k]; yy, xx = np.mgrid[0:1254, 0:500].astype(np.float32); rr = z2r(r2z(yy), k).astype(np.float32); m = cv2.remap(MK[k].astype(np.uint8)*255, (xx-sh).astype(np.float32), rr, 1); c, _ = cv2.findContours((m > 127).astype(np.uint8), 0, 1); cv2.drawContours(im, c, -1, (0, 0, 255), 2); o.append(im)

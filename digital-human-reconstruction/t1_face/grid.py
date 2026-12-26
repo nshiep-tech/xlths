@@ -34,7 +34,11 @@ def fixneck(X):
     for y in rows:
         q_ = bk & (np.abs(P[:, 1]-y) < 14); e = np.where(m[y, 500:940])[0]; g.append((e[-1]+500-P[q_, 0].max())/k if q_.any() and len(e) else np.nan)
     g = np.array(g); ok = ~np.isnan(g); g = gaussian_filter1d(np.interp(rows, rows[ok], g[ok]), 1.5).clip(0, .035); d = np.interp(P[:, 1], np.r_[480, rows], np.r_[0, g]); t = np.clip((X[:, 1]+.02)/.06, 0, 1); O = X.copy(); O[:, 1] += d*t*t*(3-2*t); print('gay lui mm', (g*1000).round(1)[::3]); return O
-X = fixneck(X); X0_ = X
+def fixear(X):
+    """nan vanh tai ve dung vi tri, kich thuoc trong anh nghieng (moc tuong ung luoi -> anh, o cat 520,400 phong 2 lan)"""
+    a = np.array([(240, 198), (340, 255), (382, 340), (355, 430), (270, 500), (160, 552), (85, 515), (140, 432), (165, 370), (185, 215), (282, 380), (225, 235)], float); b = np.array([(345, 126), (420, 180), (442, 260), (410, 360), (320, 455), (240, 499), (193, 462), (215, 385), (238, 318), (275, 155), (358, 300), (330, 168)], float)
+    t = np.linspace(0, 2*np.pi, 16, endpoint=False); ring = np.c_[260+270*np.cos(t), 350+300*np.sin(t)]; rb = RBFInterpolator(np.vstack([a, ring]), np.vstack([b-a, ring*0]), kernel='thin_plate_spline', smoothing=2); sg = np.where(X[:, 0] < 0, -1., 1.); P = proj(X*np.c_[sg, sg*0+1, sg*0+1], PO['left'])[0]; p = (P-[520, 400])*2; r = np.hypot((p[:, 0]-260)/270, (p[:, 1]-350)/300); s = (r < 1) & (np.abs(X[:, 0]) > .045); d = np.zeros_like(p); d[s] = rb(p[s])/2/PO['left'][5]; O = X.copy(); O[:, 1] += d[:, 0]; O[:, 2] -= d[:, 1]; return O
+X = fixear(fixneck(X)); X0_ = X
 zpx = lambda y: C1[2]-(y-proj(C1[None], PO['left'])[0][0, 1])/PO['left'][5]
 def polar(v, cut=None):
     """ban kinh bong theo goc nang (met), trong mat phang anh"""
@@ -51,7 +55,7 @@ def earset():
 def shell(nu=200, nv=140):
     ef, Rf = polar('front'); es, Rl = polar('left', (948, 600)); f = lambda a: np.interp(a, ef, Rf); g_ = lambda a: np.interp(a, es, Rl)
     th = np.linspace(-np.pi, np.pi, nu, endpoint=False); el = np.linspace(-1.05, np.pi/2-.002, nv); T_, E_ = np.meshgrid(th, el); ct, st = np.cos(T_), np.sin(T_)
-    side = (f(E_)+f(np.pi-E_))/2; fr = g_(np.pi-np.clip(E_, np.arctan2(zpx(350)-C1[2], .1), 9)); bk = g_(E_); dep = np.where(st < 0, fr, bk)        # y<0: phia mat
+    side = (f(E_)+f(np.pi-E_))/2*1.035; fr = g_(np.pi-np.clip(E_, np.arctan2(zpx(350)-C1[2], .1), 9)); bk = g_(E_); dep = np.where(st < 0, fr, bk)        # y<0: phia mat
     r = 1/np.sqrt(ct**2/side**2+st**2/dep**2)
     # ep luoi toc sat da o phia mat de khong lech goc nhin
     from scipy.spatial import cKDTree
@@ -60,8 +64,8 @@ def shell(nu=200, nv=140):
     k = ss(.05, .5, -st)*ss(zpx(290), zpx(385), z)                       # duoi long may moi ap sat da; phia tren giu do phong cua toc mai
     k = np.maximum(k, ss(-.1, .3, st)*(ct**2*ss(zpx(480), zpx(640), z)+st**2*ss(zpx(715), zpx(775), z))); 
     V0 = C1+np.stack([r*np.cos(E_)*ct, r*np.cos(E_)*st, r*np.sin(E_)], -1); P0 = proj((V0*np.where(V0[..., :1] < 0, -1, 1)*[1, 0, 0]+V0*[0, 1, 1]).reshape(-1, 3), PO['left'])[0].reshape(*r.shape, 2); ee = np.hypot((P0[..., 0]-690)/95, (P0[..., 1]-560)/135)
-    k = np.maximum(k, ss(1.6, 1.05, ee)*ss(.35, .7, np.abs(ct)))       # quanh tai: toc om sat da dau, tai nho qua lop toc
-    r = np.where(rs > .03, r*(1-k)+np.minimum(r, rs+.003-.0025*ss(1.3, .9, ee))*k, r); V = C1+np.stack([r*np.cos(E_)*ct, r*np.cos(E_)*st, r*np.sin(E_)], -1); i = np.arange(nu*nv).reshape(nv, nu); a, b, c, d = i[:-1], np.roll(i, -1, 1)[:-1], np.roll(i, -1, 1)[1:], i[1:]
+    k = np.maximum(k, ss(1.2, .85, ee)*ss(.35, .7, np.abs(ct)))       # quanh tai: toc om sat da dau, tai nho qua lop toc
+    r = np.where(rs > .03, r*(1-k)+np.minimum(r, rs+.003-.0025*ss(1.15, .85, ee))*k, r); V = C1+np.stack([r*np.cos(E_)*ct, r*np.cos(E_)*st, r*np.sin(E_)], -1); i = np.arange(nu*nv).reshape(nv, nu); a, b, c, d = i[:-1], np.roll(i, -1, 1)[:-1], np.roll(i, -1, 1)[1:], i[1:]
     return V.reshape(-1, 3), np.vstack([np.stack([a, b, c], -1).reshape(-1, 3), np.stack([a, c, d], -1).reshape(-1, 3)])
 def bun():
     u, v = np.meshgrid(np.linspace(0, 2*np.pi, 48, endpoint=False), np.linspace(-np.pi/2, np.pi/2, 28)); from look_geo import unproj; c = unproj(PO['left'], 1048., 360., 0.); c[0] = 0; k = PO['left'][5]; dy, dz = np.cos(v)*np.sin(u), np.sin(v); an = np.arctan2(dz*222, dy*112); m = fg('left').copy(); m[:, :940] = 0; ra = np.linspace(-np.pi, np.pi, 181); R_ = []

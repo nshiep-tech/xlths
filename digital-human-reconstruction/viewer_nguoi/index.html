@@ -46,7 +46,8 @@ try {
   const ms = [], st = { talk: false, smile: false }; let tri = 0;
   g.scene.traverse(o => { if (!o.isMesh) return; o.frustumCulled = false; ms.push(o); tri += o.geometry.index.count / 3; const m = o.material, n = m.name; o.userData = { tex: m, n };
     if (m.map) m.map.anisotropy = r.capabilities.getMaxAnisotropy();
-    if (n === 'toc' || n.startsWith('lon')) { m.transparent = true; m.alphaTest = n === 'toc' ? .3 : .04; m.depthWrite = n === 'toc'; m.side = T.DoubleSide; o.renderOrder = n === 'toc' ? 2 : 1; } });
+    if (n === 'toc') { m.transparent = true; m.alphaTest = .3; m.depthWrite = true; m.side = T.DoubleSide; o.renderOrder = 1; }
+    if (n === 'soi') { m.transparent = true; m.alphaTest = .02; m.depthWrite = false; m.side = T.DoubleSide; o.renderOrder = 2; } });
   scene.add(g.scene); const aim = () => { mid.set(0, near ? 1.5 : .88, near ? .03 : 0); c.target.copy(mid); fit(); go(c.getAzimuthalAngle() * 180 / Math.PI); }; aim(); go(0); msg.hidden = true;
   addEventListener('resize', () => { const a = c.getAzimuthalAngle() * 180 / Math.PI; fit(); go(a); });
   document.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
@@ -68,7 +69,7 @@ try {
   const both = (n, x = 0, y = 0, z = 0) => { rot(n + '_l', x, y, z); rot(n + '_r', x, -y, -z); };
   // ta tay
   const bells = ['l', 'r'].map(s => { const d = new T.Group(), steel = new T.MeshStandardMaterial({ color: '#8d93a3', roughness: .4, metalness: .3 }), rub = new T.MeshStandardMaterial({ color: '#4a4660', roughness: .7 }); const bar = new T.Mesh(new T.CylinderGeometry(.011, .011, .13, 20), steel); d.add(bar); for (const e of [-1, 1]) { const w = new T.Mesh(new T.CylinderGeometry(.036, .036, .045, 28), rub); w.position.y = e * .078; d.add(w); } d.rotation.x = Math.PI / 2; const k = s === 'l' ? 1 : -1, h = rest['hand_' + s], f = rest['middle_01_' + s]; d.position.copy(f).sub(h).multiplyScalar(.95); d.position.x -= k * .026; d.position.y -= .012; B['hand_' + s].add(d); d.visible = false; return d; });
-  const FN = ['index', 'middle', 'ring', 'pinky'], FX = [17, 5, -7, -17];
+  const FN = ['index', 'middle', 'ring', 'pinky'], FX = [0, 0, 0, 0];
   const body = t => { const s = t / 1000; for (const k in amt) amt[k] += ((mv === k ? 1 : 0) - amt[k]) * .08;
     const A = pose || { q: amt.squat * ez((1 - Math.cos(s * 2.2)) / 2), r: amt.raise * ez((1 - Math.cos(s * 1.9)) / 2), c: amt.curl * ez((1 - Math.cos(s * 2.3)) / 2), h: amt.curl }, br = calm ? 0 : Math.sin(s * 1.6), q = A.q, u = A.r, c_ = A.c, h = A.h;
     rot('pelvis', 32 * q); rot('spine_01', 4 * q); rot('spine_02', 2 * q + br * .5); rot('spine_03', -4 * q - br * .5); rot('neck_01', -12 * q); rot('head', -14 * q + br * .4, br * .8);

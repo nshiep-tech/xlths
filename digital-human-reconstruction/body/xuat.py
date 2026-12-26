@@ -24,11 +24,14 @@ def pull(im, m):
     c = P[-1][0]/np.maximum(P[-1][1], 1e-4)[..., None]
     for a, b in P[-2::-1]: c = cv2.pyrUp(c, dstsize=(a.shape[1], a.shape[0])); k = np.clip(b*4, 0, 1)[..., None]; c = c*(1-k)+a/np.maximum(b, 1e-4)[..., None]*k
     return c
-SRC = {}
+LB = cv2.cvtColor(cv2.GaussianBlur(IMG, (0, 0), 1), cv2.COLOR_BGR2LAB).astype(np.float32)   # phan lop: 0 da, 1 ao tim, 2 quan xam
+yy_ = np.mgrid[0:1254, 0:1254][0]; _c = (LB[..., 2] < 122) & (LB[..., 1] > 129); CLS = np.where(_c & (yy_ < 488), 1, np.where((LB[..., 0] < 160) & (yy_ >= 488) & (yy_ < 1090) & (LB[..., 2] < 130), 2, 0)); SRC = {}; PRB = {}
 for k in X0:
-    m = cv2.erode(MK[k].astype(np.uint8), np.ones((5, 5))).astype(np.float32); SRC[k] = pull(IMG[:, X0[k]:X0[k]+m.shape[1]].astype(np.float32), m)
+    q = slice(X0[k], X0[k]+MK[k].shape[1]); im = IMG[:, q].astype(np.float32); f = cv2.erode(MK[k].astype(np.uint8), np.ones((5, 5))); M_ = [cv2.morphologyEx(((CLS[:, q] == c) & (f > 0)).astype(np.uint8), cv2.MORPH_OPEN, np.ones((5, 5))) for c in range(3)]
+    SRC[k] = [pull(im, cv2.erode(a, np.ones((3, 3))).astype(np.float32)) for a in M_]; PRB[k] = pull(np.stack(M_, -1).astype(np.float32), (f > 0).astype(np.float32))
 def samp(k, p):
-    x = dict(truoc=CX['truoc']+p[..., 0]/S, sau=CX['sau']-823-p[..., 0]/S, trai=SX-491+p[..., 1]/S)[k]; return cv2.remap(SRC[k], x.astype(np.float32), z2r(p[..., 2], k).astype(np.float32), cv2.INTER_CUBIC, borderMode=1)
+    """tra ve xac suat 3 lop va mau tung lop"""
+    x = dict(truoc=CX['truoc']+p[..., 0]/S, sau=CX['sau']-823-p[..., 0]/S, trai=SX-491+p[..., 1]/S)[k]; g = lambda I, it=cv2.INTER_CUBIC: cv2.remap(I, x.astype(np.float32), z2r(p[..., 2], k).astype(np.float32), it, borderMode=1); return g(PRB[k], 1), np.stack([g(I) for I in SRC[k]], 2)
 def subdiv(V, F, UV, W):
     """chia moi mat 4, lam tron Catmull-Clark"""
     n = len(V); fp = V[F].mean(1); e = np.sort(np.stack([F, np.roll(F, -1, 1)], -1).reshape(-1, 2), 1); E, inv = np.unique(e[:, 0]*n+e[:, 1], return_inverse=True); E = np.stack([E//n, E % n], 1); inv = inv.reshape(-1, 4); fi = np.repeat(np.arange(len(F)), 4); k = len(E); cnt = np.bincount(inv.ravel(), minlength=k); fs = np.stack([np.bincount(inv.ravel(), fp[fi, j], k) for j in range(3)], 1); mid = V[E].mean(1); ep = np.where((cnt == 2)[:, None], (V[E].sum(1)+fs)/4, mid)
@@ -63,13 +66,26 @@ use = np.zeros(len(V), bool); use[F.ravel()] = True; rb, _ = ring(dens(V, body),
 a = np.arctan2(V[:, 0], -(V[:, 1]+.008)); kz = s01(r2z(292), CUT, V[:, 2])*(np.hypot(V[:, 0], V[:, 1]) < .13); q = 1+(np.interp(a, g, (rh-.0012)/rb)-1)*kz; V = V.copy(); V[:, 0] *= q; V[:, 1] = (V[:, 1]+.008)*q-.008
 k = s01(r2z(275), CUT, V[:, 2])[:, None]*(np.hypot(V[:, 0], V[:, 1]) < .13)[:, None]; W = W*(1-k)+whead(V[:, 2])*k
 V, F, UV, W = subdiv(V, F, UV, W); T = tris(F); U = np.concatenate([UV[:, [0, 1, 2]], UV[:, [0, 2, 3]]]); N = normals(V, T); hw = W[:, [i for i, n in enumerate(names) if any(k in n for k in ('hand', 'index', 'middle', 'ring', 'pinky', 'thumb'))]].sum(1); aw = arms(W); fw = W[:, [i for i, n in enumerate(names) if any(k in n for k in ('_02_', '_03_'))]].sum(1)
-u0, u1 = U.reshape(-1, 2).min(0), U.reshape(-1, 2).max(0); TS = 2048; U = (U-u0)/(u1-u0)*.99+.005
+u0, u1 = U.reshape(-1, 2).min(0), U.reshape(-1, 2).max(0); TS = 2048; U0 = U.copy(); U = (U-u0)/(u1-u0)*.99+.005
+def ao(V, N, T, sel, n=72, dist=.05):
+    from mathutils.bvhtree import BVHTree
+    b = BVHTree.FromPolygons(V.tolist(), T.tolist()); o = np.ones(len(V)); g = (np.arange(n)+.5)/n; ph = np.pi*(1+5**.5)*np.arange(n); D = np.stack([np.sqrt(1-g*g)*np.cos(ph), np.sqrt(1-g*g)*np.sin(ph), g], 1)
+    for i in np.flatnonzero(sel):
+        z = N[i]; x = np.cross(z, [.3, .9, .2]); x /= np.linalg.norm(x)+1e-9; y = np.cross(z, x); p = V[i]+z*4e-4; o[i] = 1-np.mean([(lambda h: 0 if h[3] is None else 1-h[3]/dist)(b.ray_cast(p.tolist(), q.tolist(), dist)) for q in D@np.stack([x, y, z])])
+    return o
+import bpy
+AO = ao(V, N, T, hw > .1); AO = np.clip((AO-.25)/.6, 0, 1); nm = cv2.GaussianBlur(cv2.imread(os.environ['MPFB_SRC']+'/data/textures/mpfb_fingernails.jpg', 0), (0, 0), 1.2).astype(np.float32)/255; NL = np.zeros(len(V)); uv_ = U0.reshape(-1, 2); NL[T.ravel()] = np.maximum(NL[T.ravel()], nm[((1-uv_[:, 1])*2048).astype(int).clip(0, 2047), (uv_[:, 0]*2048).astype(int).clip(0, 2047)]); NL *= hw > .5; print('AO tay', np.percentile(AO[hw > .5], [5, 50, 95]).round(2), 'mong tay', int((NL > .5).sum()))
 def bake():
-    A = np.concatenate([V, N, hw[:, None], aw[:, None], fw[:, None]], 1).astype(np.float32); o, m = raster(np.stack([U[..., 0]*TS-.5, (1-U[..., 1])*TS-.5], -1), A[T], TS); p, n = o[..., :3], o[..., 3:6]; n = n/np.maximum(np.linalg.norm(n, axis=2), 1e-6)[..., None]; r = z2r(p[..., 2])
-    f, b = samp('truoc', p), samp('sau', p); wd_ = .08+.22*s01(560, 640, r)*s01(1050, 1000, r); wf = s01(wd_, -wd_, n[..., 1])[..., None]; c = f*wf+b*(1-wf)
-    q = p.copy(); sd = samp('trai', q); leg = (o[..., 7] < .2)*s01(715, 790, r)*s01(.7, .95, n[..., 0]*np.sign(p[..., 0])); c = c*(1-leg[..., None])+sd*leg[..., None]
-    # ban tay: mau da phang + do bong theo phap tuyen (ngon tay trong anh khep, luoi xoe)
-    sk = np.array([192, 203, 233.]); sh = (.93+.07*(n@np.array([.25, -.5, .75])))[..., None]; hc = (sk*(1-.10*o[..., 8:9]*np.array([1.3, 1.1, .1])))*sh; k = s01(.35, .8, o[..., 6])[..., None]; c = c*(1-k)+hc*k
+    A = np.concatenate([V, N, hw[:, None], aw[:, None], fw[:, None], AO[:, None], NL[:, None]], 1).astype(np.float32); o, m = raster(np.stack([U[..., 0]*TS-.5, (1-U[..., 1])*TS-.5], -1), A[T], TS); p, n = o[..., :3], o[..., 3:6]; n = n/np.maximum(np.linalg.norm(n, axis=2), 1e-6)[..., None]; r = z2r(p[..., 2])
+    (pf, f), (pb, b) = samp('truoc', p), samp('sau', p); wd_ = .38; wf = s01(wd_, -wd_, n[..., 1])[..., None]; ps, sd = samp('trai', p); leg = ((o[..., 7] < .2)*s01(715, 790, r)*s01(.7, .95, n[..., 0]*np.sign(p[..., 0])))[..., None]
+    wp = s01(.45, -.45, n[..., 1])[..., None]; pr = cv2.GaussianBlur((pf*wp+pb*(1-wp))*(m > 0)[..., None], (0, 0), 2.); pr = pr*(1-leg)+ps*leg; pr[..., 1] *= (r < 488); pr[..., 2] *= (r > 484); hi = pr.max(2, keepdims=True); k3 = np.clip((pr-hi)*9+1, 0, 1); k3 /= np.maximum(k3.sum(2, keepdims=True), 1e-6)
+    # can tong tung lop giua truoc va sau de het vet noi hai ben
+    for c_ in range(3):
+        q = (k3[..., c_] > .8) & (np.abs(n[..., 1]) < .3) & (m > 0) & (o[..., 6] < .2)
+        if q.sum() > 500: g = np.median(f[..., c_, :][q], 0)-np.median(b[..., c_, :][q], 0); f[..., c_, :] -= g*.5*s01(.8, .1, np.abs(n[..., 1]))[..., None]; b[..., c_, :] += g*.5*s01(.8, .1, np.abs(n[..., 1]))[..., None]
+    c = f*wf[..., None]+b*(1-wf[..., None]); c = c*(1-leg[..., None])+sd*leg[..., None]; c = (c*k3[..., None]).sum(2)
+    # ban tay: mau da canh tay + che khuat moi truong (AO) + do bong phap tuyen + mong tay
+    fa = (o[..., 6] < .3) & (o[..., 7] > .8) & (r > 520) & (m > 0); sk = np.median(c[fa], 0) if fa.any() else np.array([192, 203, 233.]); lit = np.clip(n@np.array([.0, -.45, .8]), -1, 1); ao_ = o[..., 9]; sh = (.80+.24*ao_)*(.965+.05*lit); red = np.clip(.25*o[..., 8]+.55*(1-ao_), 0, 1)[..., None]; hc = sk*sh[..., None]*(1-red*np.array([.16, .13, .0])); nl = o[..., 10:11]; hc = hc*(1-nl)+(sk*np.array([1.02, .99, 1.04])*(.98+.06*lit[..., None]))*nl; k = s01(.25, .75, o[..., 6])[..., None]; c = c*(1-k)+hc*k
     return c, p, n, r, m
 tex, pos, nn, row, m = bake()
 def tone():
