@@ -44,6 +44,10 @@ def polar(v, cut=None):
     for i, a in enumerate(el):
         x, y = p0[0]+r*np.cos(a), p0[1]-r*np.sin(a); ok = (x >= 0) & (x < 1254) & (y >= 0) & (y < 1254); s = np.zeros(len(r), bool); s[ok] = m[y[ok].astype(int), x[ok].astype(int)] > 0; j = np.where(s)[0]; R[i] = r[j[-1]] if len(j) else 60
     return el, gaussian_filter1d(R, 3, mode='wrap')/k
+def earset():
+    """dinh vanh tai nho ra khoi hop so (hai ben)"""
+    P = proj(X*np.where(X[:, :1] < 0, [[-1, 1, 1]], [[1, 1, 1]]), PO['left'])[0]; dx, dy = P[:, 0]-678, P[:, 1]-552; c, s = np.cos(np.radians(15)), np.sin(np.radians(15)); e = ((dx*c+dy*s)/66)**2+((-dx*s+dy*c)/104)**2
+    return (e < 1) & (np.abs(X[:, 0]) > .055), e
 def shell(nu=200, nv=140):
     ef, Rf = polar('front'); es, Rl = polar('left', (948, 600)); f = lambda a: np.interp(a, ef, Rf); g_ = lambda a: np.interp(a, es, Rl)
     th = np.linspace(-np.pi, np.pi, nu, endpoint=False); el = np.linspace(-1.05, np.pi/2-.002, nv); T_, E_ = np.meshgrid(th, el); ct, st = np.cos(T_), np.sin(T_)
@@ -51,16 +55,19 @@ def shell(nu=200, nv=140):
     r = 1/np.sqrt(ct**2/side**2+st**2/dep**2)
     # ep luoi toc sat da o phia mat de khong lech goc nhin
     from scipy.spatial import cKDTree
-    Y = X[X[:, 2] > -.06]-C1; ry = np.linalg.norm(Y, axis=1); D3 = np.stack([np.cos(E_)*ct, np.cos(E_)*st, np.sin(E_)], -1); dd, ii = cKDTree(Y/ry[:, None]).query(D3.reshape(-1, 3), 12); rs = np.where(dd < .12, ry[ii], 0).max(1).reshape(r.shape); rs = gaussian_filter(rs, 2, mode=('nearest', 'wrap'))
+    er, _ = earset(); Y = X[(X[:, 2] > -.06) & ~er]-C1; ry = np.linalg.norm(Y, axis=1); D3 = np.stack([np.cos(E_)*ct, np.cos(E_)*st, np.sin(E_)], -1); dd, ii = cKDTree(Y/ry[:, None]).query(D3.reshape(-1, 3), 12); wn = 1/(dd+.02)**3; rs = np.where(dd < .12, ry[ii], 0).max(1); rs = np.where((rs < .03) & (dd[:, 0] < .6), (ry[ii]*wn).sum(1)/wn.sum(1), rs).reshape(r.shape); rs = gaussian_filter(rs, 2, mode=('nearest', 'wrap'))
     ss = lambda a, b, x: (lambda t: t*t*(3-2*t))(np.clip((x-a)/(b-a), 0, 1)); z = C1[2]+r*np.sin(E_)
     k = ss(.05, .5, -st)*ss(zpx(290), zpx(385), z)                       # duoi long may moi ap sat da; phia tren giu do phong cua toc mai
-    k = np.maximum(k, ss(-.1, .3, st)*(ct**2*ss(zpx(480), zpx(640), z)+st**2*ss(zpx(715), zpx(775), z))); r = np.where(rs > .03, r*(1-k)+np.minimum(r, rs+.003)*k, r); V = C1+np.stack([r*np.cos(E_)*ct, r*np.cos(E_)*st, r*np.sin(E_)], -1); i = np.arange(nu*nv).reshape(nv, nu); a, b, c, d = i[:-1], np.roll(i, -1, 1)[:-1], np.roll(i, -1, 1)[1:], i[1:]
+    k = np.maximum(k, ss(-.1, .3, st)*(ct**2*ss(zpx(480), zpx(640), z)+st**2*ss(zpx(715), zpx(775), z))); 
+    V0 = C1+np.stack([r*np.cos(E_)*ct, r*np.cos(E_)*st, r*np.sin(E_)], -1); P0 = proj((V0*np.where(V0[..., :1] < 0, -1, 1)*[1, 0, 0]+V0*[0, 1, 1]).reshape(-1, 3), PO['left'])[0].reshape(*r.shape, 2); ee = np.hypot((P0[..., 0]-690)/95, (P0[..., 1]-560)/135)
+    k = np.maximum(k, ss(1.6, 1.05, ee)*ss(.35, .7, np.abs(ct)))       # quanh tai: toc om sat da dau, tai nho qua lop toc
+    r = np.where(rs > .03, r*(1-k)+np.minimum(r, rs+.003-.0025*ss(1.3, .9, ee))*k, r); V = C1+np.stack([r*np.cos(E_)*ct, r*np.cos(E_)*st, r*np.sin(E_)], -1); i = np.arange(nu*nv).reshape(nv, nu); a, b, c, d = i[:-1], np.roll(i, -1, 1)[:-1], np.roll(i, -1, 1)[1:], i[1:]
     return V.reshape(-1, 3), np.vstack([np.stack([a, b, c], -1).reshape(-1, 3), np.stack([a, c, d], -1).reshape(-1, 3)])
 def bun():
     u, v = np.meshgrid(np.linspace(0, 2*np.pi, 48, endpoint=False), np.linspace(-np.pi/2, np.pi/2, 28)); from look_geo import unproj; c = unproj(PO['left'], 1048., 360., 0.); c[0] = 0; k = PO['left'][5]; dy, dz = np.cos(v)*np.sin(u), np.sin(v); an = np.arctan2(dz*222, dy*112); m = fg('left').copy(); m[:, :940] = 0; ra = np.linspace(-np.pi, np.pi, 181); R_ = []
     for a_ in ra:
         t = np.arange(20, 260.); x_, y_ = 1048+t*np.cos(a_), 360-t*np.sin(a_); ok = (x_ < 1254) & (y_ > 0); hit_ = np.where(m[y_[ok].astype(int), x_[ok].astype(int)])[0]; e0 = 1/np.hypot(np.cos(a_)/112, np.sin(a_)/222); R_.append((t[hit_[-1]] if len(hit_) else e0)/e0 if np.cos(a_) > -.55 else 1)
-    f_ = np.interp(an, ra, gaussian_filter1d(R_, 1.2, mode='wrap')).clip(.6, 1.25); lob = 1-.0*u; V = c+np.stack([np.cos(v)*np.cos(u)*.060*(.55+.45*f_), dy*112/k*f_, dz*222/k*f_], -1); i = np.arange(48*28).reshape(28, 48); a, b, c_, d = i[:-1], np.roll(i, -1, 1)[:-1], np.roll(i, -1, 1)[1:], i[1:]
+    f_ = np.interp(an, ra, gaussian_filter1d(R_, 3.5, mode='wrap')).clip(.6, 1.25); lob = 1-.0*u; V = c+np.stack([np.cos(v)*np.cos(u)*.060*(.55+.45*f_), dy*112/k*f_, dz*222/k*f_], -1); i = np.arange(48*28).reshape(28, 48); a, b, c_, d = i[:-1], np.roll(i, -1, 1)[:-1], np.roll(i, -1, 1)[1:], i[1:]
     return V.reshape(-1, 3), np.vstack([np.stack([a, b, c_], -1).reshape(-1, 3), np.stack([a, c_, d], -1).reshape(-1, 3)])
 def vnorm(V, T):
     fn = np.cross(V[T[:, 1]]-V[T[:, 0]], V[T[:, 2]]-V[T[:, 0]]); o = np.zeros_like(V); [np.add.at(o, T[:, i], fn) for i in range(3)]; return un(o)
