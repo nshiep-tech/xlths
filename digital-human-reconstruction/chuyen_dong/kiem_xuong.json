@@ -1,0 +1,271 @@
+{
+ "xuong": 53,
+ "goc": [
+  "Root"
+ ],
+ "xoay_nghi_lech": 0.0,
+ "clip": 0,
+ "cay": {
+  "Root": null,
+  "pelvis": "Root",
+  "spine_01": "pelvis",
+  "spine_02": "spine_01",
+  "spine_03": "spine_02",
+  "clavicle_l": "spine_03",
+  "upperarm_l": "clavicle_l",
+  "lowerarm_l": "upperarm_l",
+  "hand_l": "lowerarm_l",
+  "index_01_l": "hand_l",
+  "index_02_l": "index_01_l",
+  "index_03_l": "index_02_l",
+  "middle_01_l": "hand_l",
+  "middle_02_l": "middle_01_l",
+  "middle_03_l": "middle_02_l",
+  "pinky_01_l": "hand_l",
+  "pinky_02_l": "pinky_01_l",
+  "pinky_03_l": "pinky_02_l",
+  "ring_01_l": "hand_l",
+  "ring_02_l": "ring_01_l",
+  "ring_03_l": "ring_02_l",
+  "thumb_01_l": "hand_l",
+  "thumb_02_l": "thumb_01_l",
+  "thumb_03_l": "thumb_02_l",
+  "clavicle_r": "spine_03",
+  "upperarm_r": "clavicle_r",
+  "lowerarm_r": "upperarm_r",
+  "hand_r": "lowerarm_r",
+  "index_01_r": "hand_r",
+  "index_02_r": "index_01_r",
+  "index_03_r": "index_02_r",
+  "middle_01_r": "hand_r",
+  "middle_02_r": "middle_01_r",
+  "middle_03_r": "middle_02_r",
+  "pinky_01_r": "hand_r",
+  "pinky_02_r": "pinky_01_r",
+  "pinky_03_r": "pinky_02_r",
+  "ring_01_r": "hand_r",
+  "ring_02_r": "ring_01_r",
+  "ring_03_r": "ring_02_r",
+  "thumb_01_r": "hand_r",
+  "thumb_02_r": "thumb_01_r",
+  "thumb_03_r": "thumb_02_r",
+  "neck_01": "spine_03",
+  "head": "neck_01",
+  "thigh_l": "pelvis",
+  "calf_l": "thigh_l",
+  "foot_l": "calf_l",
+  "ball_l": "foot_l",
+  "thigh_r": "pelvis",
+  "calf_r": "thigh_r",
+  "foot_r": "calf_r",
+  "ball_r": "foot_r"
+ },
+ "luoi": {
+  "mat": {
+   "dinh": 9409,
+   "tam_giac": 18001,
+   "tong_trong_so_lech": 2.9802322387695312e-08,
+   "anh_huong_tb": 1.08,
+   "bieu_cam": 9
+  },
+  "gay": {
+   "dinh": 5025,
+   "tam_giac": 8623,
+   "tong_trong_so_lech": 2.9802322387695312e-08,
+   "anh_huong_tb": 1.06,
+   "bieu_cam": 9
+  },
+  "mat_cau0": {
+   "dinh": 984,
+   "tam_giac": 1840,
+   "tong_trong_so_lech": 0.0,
+   "anh_huong_tb": 1.0,
+   "bieu_cam": 0
+  },
+  "mat_cau1": {
+   "dinh": 984,
+   "tam_giac": 1840,
+   "tong_trong_so_lech": 0.0,
+   "anh_huong_tb": 1.0,
+   "bieu_cam": 0
+  },
+  "toc": {
+   "dinh": 28140,
+   "tam_giac": 55600,
+   "tong_trong_so_lech": 2.9802322387695312e-08,
+   "anh_huong_tb": 1.04,
+   "bieu_cam": 0
+  },
+  "bui": {
+   "dinh": 1372,
+   "tam_giac": 2592,
+   "tong_trong_so_lech": 0.0,
+   "anh_huong_tb": 1.0,
+   "bieu_cam": 0
+  },
+  "soi": {
+   "dinh": 5184,
+   "tam_giac": 7344,
+   "tong_trong_so_lech": 2.9802322387695312e-08,
+   "anh_huong_tb": 1.04,
+   "bieu_cam": 0
+  },
+  "Teeth": {
+   "dinh": 4412,
+   "tam_giac": 8980,
+   "tong_trong_so_lech": 0.0,
+   "anh_huong_tb": 1.02,
+   "bieu_cam": 9
+  },
+  "GumsTongue": {
+   "dinh": 2977,
+   "tam_giac": 5944,
+   "tong_trong_so_lech": 0.0,
+   "anh_huong_tb": 1.01,
+   "bieu_cam": 9
+  },
+  "than": {
+   "dinh": 29491,
+   "tam_giac": 56208,
+   "tong_trong_so_lech": 5.21540641784668e-08,
+   "anh_huong_tb": 2.36,
+   "bieu_cam": 0
+  },
+  "giay_l": {
+   "dinh": 2560,
+   "tam_giac": 4914,
+   "tong_trong_so_lech": 2.9802322387695312e-08,
+   "anh_huong_tb": 1.09,
+   "bieu_cam": 0
+  },
+  "giay_r": {
+   "dinh": 2560,
+   "tam_giac": 4914,
+   "tong_trong_so_lech": 2.9802322387695312e-08,
+   "anh_huong_tb": 1.09,
+   "bieu_cam": 0
+  }
+ },
+ "xuong_khong_keo_luoi": [
+  "Root"
+ ],
+ "so_do_cm": {
+  "cao": 165.5,
+  "dui": 38.2,
+  "cang_chan": 37.3,
+  "canh_tay": 23.9,
+  "cang_tay": 21.8,
+  "co_tay_den_goc_ngon": 6.7,
+  "hong_cao": 84.8,
+  "vai_cao": 129.1
+ },
+ "lech_doi_xung_mm": 0.0,
+ "tu_the_nghi_lech_mm": 5.821038051578853e-05,
+ "bien_dang": [
+  {
+   "khop": "Co",
+   "do_": 35,
+   "giu_be_day": 0.99,
+   "dien_tich_p1": 0.25,
+   "dien_tich_p99": 1.64
+  },
+  {
+   "khop": "Dau quay",
+   "do_": 60,
+   "giu_be_day": 1.0,
+   "dien_tich_p1": 0.86,
+   "dien_tich_p99": 1.22
+  },
+  {
+   "khop": "Lung cui",
+   "do_": 30,
+   "giu_be_day": 0.97,
+   "dien_tich_p1": 0.65,
+   "dien_tich_p99": 1.52
+  },
+  {
+   "khop": "Vai dang 90",
+   "do_": 66,
+   "giu_be_day": 1.0,
+   "dien_tich_p1": 0.51,
+   "dien_tich_p99": 3.79
+  },
+  {
+   "khop": "Vai dang 150",
+   "do_": 126,
+   "giu_be_day": 0.99,
+   "dien_tich_p1": 0.12,
+   "dien_tich_p99": 6.64
+  },
+  {
+   "khop": "Vai dua truoc 90",
+   "do_": -90,
+   "giu_be_day": 0.8,
+   "dien_tich_p1": 0.39,
+   "dien_tich_p99": 2.1
+  },
+  {
+   "khop": "Khuyu 90",
+   "do_": -90,
+   "giu_be_day": 0.84,
+   "dien_tich_p1": 0.23,
+   "dien_tich_p99": 2.14
+  },
+  {
+   "khop": "Khuyu 140",
+   "do_": -140,
+   "giu_be_day": 0.73,
+   "dien_tich_p1": 0.16,
+   "dien_tich_p99": 2.24
+  },
+  {
+   "khop": "Co tay gap 60",
+   "do_": -60,
+   "giu_be_day": 0.97,
+   "dien_tich_p1": 0.58,
+   "dien_tich_p99": 1.13
+  },
+  {
+   "khop": "Cang tay van 80",
+   "do_": 80,
+   "giu_be_day": 0.82,
+   "dien_tich_p1": 0.66,
+   "dien_tich_p99": 1.16
+  },
+  {
+   "khop": "Hong gap 90",
+   "do_": -90,
+   "giu_be_day": 0.8,
+   "dien_tich_p1": 0.2,
+   "dien_tich_p99": 1.66
+  },
+  {
+   "khop": "Hong gap 120",
+   "do_": -120,
+   "giu_be_day": 0.69,
+   "dien_tich_p1": 0.16,
+   "dien_tich_p99": 2.02
+  },
+  {
+   "khop": "Goi gap 90",
+   "do_": 90,
+   "giu_be_day": 0.82,
+   "dien_tich_p1": 0.22,
+   "dien_tich_p99": 1.88
+  },
+  {
+   "khop": "Goi gap 130",
+   "do_": 130,
+   "giu_be_day": 0.73,
+   "dien_tich_p1": 0.17,
+   "dien_tich_p99": 2.1
+  },
+  {
+   "khop": "Co chan",
+   "do_": -25,
+   "giu_be_day": 1.0,
+   "dien_tich_p1": 0.75,
+   "dien_tich_p99": 1.19
+  }
+ ]
+}
