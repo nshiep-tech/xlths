@@ -1,0 +1,93 @@
+{
+ "source_sha256": "aa87da0f5265bf05ab1d7e4fbdb752c4c38a819dcb813b1d138454040df4902f",
+ "views": {
+  "body_front": {
+   "azimuth": 0,
+   "kind": "body",
+   "origin": "ai_generated",
+   "native_subject_px": [
+    181,
+    664
+   ],
+   "upscale": 1.388,
+   "touches_crop_edge": false
+  },
+  "body_three_quarter": {
+   "azimuth": 30,
+   "kind": "body",
+   "origin": "ai_generated",
+   "native_subject_px": [
+    169,
+    668
+   ],
+   "upscale": 1.38,
+   "touches_crop_edge": false
+  },
+  "body_left": {
+   "azimuth": 90,
+   "kind": "body",
+   "origin": "ai_generated",
+   "native_subject_px": [
+    114,
+    664
+   ],
+   "upscale": 1.388,
+   "touches_crop_edge": false
+  },
+  "body_back": {
+   "azimuth": 180,
+   "kind": "body",
+   "origin": "ai_generated",
+   "native_subject_px": [
+    173,
+    662
+   ],
+   "upscale": 1.392,
+   "touches_crop_edge": false
+  },
+  "face_front": {
+   "azimuth": 0,
+   "kind": "face",
+   "origin": "ai_generated",
+   "native_subject_px": [
+    233,
+    316
+   ],
+   "upscale": 2.916,
+   "touches_crop_edge": true
+  },
+  "face_three_quarter": {
+   "azimuth": -45,
+   "kind": "face",
+   "origin": "ai_generated",
+   "native_subject_px": [
+    246,
+    302
+   ],
+   "upscale": 3.052,
+   "touches_crop_edge": true
+  },
+  "face_left": {
+   "azimuth": 90,
+   "kind": "face",
+   "origin": "ai_generated",
+   "native_subject_px": [
+    192,
+    238
+   ],
+   "upscale": 3.872,
+   "touches_crop_edge": true
+  },
+  "face_back": {
+   "azimuth": 180,
+   "kind": "face",
+   "origin": "ai_generated",
+   "native_subject_px": [
+    129,
+    190
+   ],
+   "upscale": 4.851,
+   "touches_crop_edge": false
+  }
+ }
+}

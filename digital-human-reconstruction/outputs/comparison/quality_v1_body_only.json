@@ -1,0 +1,39 @@
+{
+ "geometry": {
+  "front": {
+   "silhouette_iou": 0.9
+  },
+  "left_profile": {
+   "silhouette_iou": 0.783
+  },
+  "back": {
+   "silhouette_iou": 0.903
+  }
+ },
+ "colour_deltaE": {
+  "front": 2.9,
+  "left_profile": 4.0,
+  "back": 2.9
+ },
+ "identity": {
+  "face_closeup": {
+   "face_detected": true,
+   "cosine_to_face_front": 0.804
+  },
+  "front_left_45": {
+   "face_detected": true,
+   "cosine_to_face_front": 0.377
+  },
+  "front_right_45": {
+   "face_detected": true,
+   "cosine_to_face_front": 0.314
+  },
+  "clay_face_no_texture": {
+   "face_detected": false,
+   "cosine_to_face_front": null
+  },
+  "baseline_body_front_vs_face_front": 0.593,
+  "threshold": 0.363
+ },
+ "caveat": "Reference views are AI-generated. face_identity_original.png is missing, so identity against the original was NOT measured. The face texture is projected from face_front, so a high face_closeup score mostly reflects that projection; see the clay score for shape alone."
+}

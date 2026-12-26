@@ -1,0 +1,16 @@
+{
+  "source": "assets/reference/character_turnaround_generated.png",
+  "note": "Box = [x0,y0,x1,y1] in the 1536x1024 sheet. origin=ai_generated for every view: none is a photograph.",
+  "body_height_frac": 0.90,
+  "canvas": 1024,
+  "views": {
+    "body_front":       {"box": [2, 0, 314, 697],    "azimuth": 0,   "kind": "body"},
+    "body_three_quarter": {"box": [319, 0, 561, 697], "azimuth": 30, "kind": "body"},
+    "body_left":        {"box": [565, 0, 788, 697],  "azimuth": 90,  "kind": "body"},
+    "body_back":        {"box": [792, 0, 1026, 697], "azimuth": 180, "kind": "body"},
+    "face_front":       {"box": [1033, 0, 1279, 320],    "azimuth": 0,   "kind": "face"},
+    "face_three_quarter": {"box": [1286, 0, 1532, 308],  "azimuth": -45, "kind": "face"},
+    "face_left":        {"box": [1033, 326, 1279, 576],  "azimuth": 90,  "kind": "face"},
+    "face_back":        {"box": [1286, 317, 1532, 576],  "azimuth": 180, "kind": "face"}
+  }
+}

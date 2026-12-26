@@ -1,0 +1,75 @@
+{
+ "face_detector_score": {
+  "face_front": 0.892,
+  "face_three_quarter": 0.911,
+  "face_left": 0.815,
+  "body_front": 0.941,
+  "body_three_quarter": 0.935
+ },
+ "view_identity_cosine": {
+  "face_front~face_three_quarter": 0.431,
+  "face_front~face_left": 0.182,
+  "face_front~body_front": 0.593,
+  "face_front~body_three_quarter": 0.636,
+  "face_three_quarter~face_left": 0.25,
+  "face_three_quarter~body_front": 0.434,
+  "face_three_quarter~body_three_quarter": 0.364,
+  "face_left~body_front": 0.244,
+  "face_left~body_three_quarter": 0.264,
+  "body_front~body_three_quarter": 0.767
+ },
+ "same_person_threshold": 0.363,
+ "face_ratios_over_face_width": {
+  "face_height_over_width": 1.075,
+  "inner_eye_dist": 0.244,
+  "left_eye_width": 0.194,
+  "right_eye_width": 0.197,
+  "nose_width": 0.201,
+  "mouth_width": 0.314,
+  "nose_base_to_chin": 0.389,
+  "brow_to_nose_base": 0.471
+ },
+ "body_ratios_over_height": {
+  "body_front": {
+   "shoulder_joint_width": 0.162,
+   "hip_joint_width": 0.102,
+   "upper_arm": 0.138,
+   "forearm": 0.119,
+   "thigh": 0.234,
+   "shin": 0.218,
+   "shoulder_y": 0.199,
+   "hip_y": 0.463,
+   "knee_y": 0.695,
+   "ankle_y": 0.918
+  },
+  "body_back": {
+   "shoulder_joint_width": 0.166,
+   "hip_joint_width": 0.096,
+   "upper_arm": 0.143,
+   "forearm": 0.125,
+   "thigh": 0.231,
+   "shin": 0.236,
+   "shoulder_y": 0.198,
+   "hip_y": 0.469,
+   "knee_y": 0.699,
+   "ankle_y": 0.933
+  },
+  "body_left": {
+   "shoulder_joint_width": 0.01,
+   "hip_joint_width": 0.008,
+   "upper_arm": 0.154,
+   "forearm": 0.13,
+   "thigh": 0.238,
+   "shin": 0.237,
+   "shoulder_y": 0.19,
+   "hip_y": 0.46,
+   "knee_y": 0.697,
+   "ankle_y": 0.926
+  }
+ },
+ "colours": {
+  "top": "#ada8ce",
+  "leggings": "#7a7487",
+  "shoes": "#dfdde3"
+ }
+}

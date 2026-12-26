@@ -1,0 +1,12 @@
+{
+  "stages": [
+    {"id": 1, "name": "reference_analysis", "agent": "image_analysis", "cmd": "{py} scripts/analyze_reference.py --models {models}", "needs": ["assets/generated_views/body_front.png"], "report": "outputs/comparison/reference_analysis.json"},
+    {"id": 2, "name": "multiview_preparation", "agent": "multiview", "cmd": "{py} scripts/prepare_views.py --matting-model {models}/isnet.onnx && {py} scripts/prepare_head.py", "report": "assets/generated_views/views_report.json"},
+    {"id": 3, "name": "human_reconstruction", "agent": "reconstruction", "cmd": "{py} pipelines/run_hunyuan3d_mv_cpu.py --subject body --octree 380 --code {hy3d} --weights {weights} && {py} pipelines/run_hunyuan3d_mv_cpu.py --subject head --octree 256 --code {hy3d} --weights {weights}", "report": "outputs/runs.jsonl"},
+    {"id": 4, "name": "geometry_and_appearance", "agent": "blender", "cmd": "{py} pipelines/merge_head.py outputs/hunyuan3d_mv/shape_body_s12345_o380_left.glb outputs/hunyuan3d_mv/shape_head_s12345_o256_left.glb outputs/final/merged.npz --models {models} && {py} pipelines/texture_from_views.py outputs/final/merged.npz outputs/final --joints configs/joints.json --models {models}", "report": "outputs/final/mesh_report.json"},
+    {"id": 5, "name": "quality_assessment", "agent": "quality_control", "cmd": "{py} blender/render_views.py outputs/final/character_static.glb assets/renders/textured && {py} blender/render_views.py outputs/final/character_static.glb assets/renders/clay --clay && {py} scripts/quality_check.py assets/renders/textured assets/renders/clay --models {models}", "report": "outputs/comparison/quality.json"},
+    {"id": 7, "name": "export", "agent": "blender", "cmd": "{py} blender/rig_and_export.py outputs/final/character_static.glb configs/joints.json outputs/final/character_rigged.glb", "report": "outputs/final/character_rigged.glb"}
+  ],
+  "order": [2, 1, 3, 4, 5, 7],
+  "note": "Stage 6 (refinement) is a decision by the orchestrator: change parameters, then rerun from stage 3 or 4."
+}

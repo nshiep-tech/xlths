@@ -1,0 +1,31 @@
+{
+ "components": 1,
+ "raw_faces": 220234,
+ "watertight": true,
+ "euler": -18,
+ "orientation_scores": {
+  "0": 1.684,
+  "90": 1.032,
+  "180": 1.541,
+  "270": 1.034
+ },
+ "applied_turn": 0,
+ "silhouette_iou": {
+  "body_front": 0.901,
+  "body_left": 0.783,
+  "body_back": 0.899
+ },
+ "face_closeup_registration_px": {
+  "median": 0.58,
+  "max": 2.41,
+  "scale": 5.62
+ },
+ "texel_provenance": {
+  "seen_in_view": 0.714,
+  "mirrored_right_side": 0.114,
+  "filled": 0.172
+ },
+ "final_faces": 120000,
+ "final_vertices": 87826,
+ "glb_mb": 7.22
+}

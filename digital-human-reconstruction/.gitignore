@@ -1,0 +1,10 @@
+__pycache__/
+.venv/
+node_modules/
+models/*
+!models/.gitkeep
+outputs/logs/
+outputs/final/merged.npz
+outputs/hunyuan3d_mv/*.glb
+*.pyc
+viewer.html
