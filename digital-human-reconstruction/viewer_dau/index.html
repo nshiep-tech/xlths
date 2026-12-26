@@ -21,7 +21,7 @@ button[aria-pressed=true]{background:#dcd5f7;border-color:#6c5bb8}button:focus-v
 <main id="stage"><div id="msg" role="status">Đang tải mô hình…</div><div id="stat"></div></main>
 <nav aria-label="Điều khiển">
 <div class="row" id="views"></div>
-<div class="row"><button id="spin" aria-pressed="false">Tự xoay</button><button data-m="tex" aria-pressed="true">Có màu</button><button data-m="clay" aria-pressed="false">Khối</button><button data-m="wire" aria-pressed="false">Lưới</button></div>
+<div class="row"><button id="spin" aria-pressed="false">Tự xoay</button><button id="talk" aria-pressed="false">Nói thử</button><button id="smile" aria-pressed="false">Cười</button><button data-m="tex" aria-pressed="true">Có màu</button><button data-m="clay" aria-pressed="false">Khối</button><button data-m="wire" aria-pressed="false">Lưới</button></div>
 </nav>
 <script type="module">
 import * as T from 'three';
@@ -41,7 +41,7 @@ try {
   const go = a => { const t = a * Math.PI / 180; cam.position.set(mid.x + dist * Math.sin(t), mid.y, mid.z + dist * Math.cos(t)); c.update(); };
   const g = await new GLTFLoader().loadAsync('dau.glb');
   const clay = new T.MeshStandardMaterial({ color: '#cfc3bb', roughness: .75, side: T.DoubleSide }), hair = new T.MeshStandardMaterial({ color: '#8f88a6', roughness: .75, side: T.DoubleSide }), wire = new T.MeshBasicMaterial({ color: '#4a3f86', wireframe: true });
-  const ms = []; let tri = 0;
+  const ms = [], st = { talk: false, smile: false }; let tri = 0;
   g.scene.traverse(o => { if (!o.isMesh) return; ms.push(o); tri += o.geometry.index.count / 3; const m = o.material, n = m.name; o.userData = { tex: m, n };
     if (m.map) m.map.anisotropy = r.capabilities.getMaxAnisotropy();
     if (n === 'toc' || n.startsWith('lon')) { m.transparent = true; m.alphaTest = n === 'toc' ? .3 : .04; m.depthWrite = n === 'toc'; m.side = T.DoubleSide; o.renderOrder = n === 'toc' ? 2 : 1; } });
@@ -49,9 +49,18 @@ try {
   addEventListener('resize', () => { const a = c.getAzimuthalAngle() * 180 / Math.PI; fit(); go(a); });
   document.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.a) { c.autoRotate = false; $('#spin').setAttribute('aria-pressed', false); go(+b.dataset.a); }
+    else if (b.id === 'talk' || b.id === 'smile') { st[b.id] = !st[b.id]; b.setAttribute('aria-pressed', st[b.id]); }
     else if (b.id === 'spin') { c.autoRotate = !c.autoRotate; b.setAttribute('aria-pressed', c.autoRotate); }
     else if (b.dataset.m) { document.querySelectorAll('[data-m]').forEach(x => x.setAttribute('aria-pressed', x === b)); const k = b.dataset.m; ms.forEach(o => { const h = /^(toc|bui)/.test(o.userData.n); o.visible = k === 'tex' || !o.userData.n.startsWith('lon'); o.material = k === 'tex' ? o.userData.tex : k === 'wire' ? wire : h ? hair : clay; }); } });
-  window.__go = go; let n = 0, t0 = performance.now();
-  r.setAnimationLoop(() => { c.update(); r.render(scene, cam); n++; const t = performance.now(); if (t - t0 > 1000) { $('#stat').textContent = `${tri.toLocaleString('vi-VN')} tam giác, ${Math.round(n * 1000 / (t - t0))} hình/giây`; n = 0; t0 = t; } });
+  window.__go = go;
+  // bieu cam: chop mat ngau nhien, noi thu, cuoi
+  const face = ms.filter(o => o.morphTargetDictionary), now = {}, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const put = (k, v, s = 1) => { now[k] = (now[k] || 0) + (v - (now[k] || 0)) * s; face.forEach(o => { const i = o.morphTargetDictionary[k]; if (i !== undefined) o.morphTargetInfluences[i] = now[k]; }); };
+  let next = 1500, hold = null;
+  const act = t => { let b = 0; if (t > next + 220) next = t + 2200 + Math.random() * 3000; else if (t > next && !calm) b = Math.sin((t - next) / 220 * Math.PI);
+    put('eyeBlink_L', b); put('eyeBlink_R', b); const s = t / 1000, a = st.talk ? 1 : 0, w = Math.max(0, Math.sin(s * 9) * .6 + Math.sin(s * 14.3) * .4);
+    put('jawOpen', a * w * .38, .4); put('funnel', a * Math.max(0, Math.sin(s * 5.1)) * .4, .3); put('stretch', a * Math.max(0, Math.sin(s * 6.7 + 2)) * .3, .3); put('smile', st.smile ? .75 : a * .1, .12); put('browUp', a * Math.max(0, Math.sin(s * 1.3)) * .35, .1); };
+  window.__set = o => { hold = o; }; let n = 0, t0 = performance.now();
+  r.setAnimationLoop(() => { if (hold) for (const k in hold) put(k, hold[k]); else act(performance.now()); c.update(); r.render(scene, cam); n++; const t = performance.now(); if (t - t0 > 1000) { $('#stat').textContent = `${tri.toLocaleString('vi-VN')} tam giác, ${Math.round(n * 1000 / (t - t0))} hình/giây`; n = 0; t0 = t; } });
 } catch (e) { msg.hidden = false; msg.textContent = 'Không mở được mô hình 3D: ' + e.message; }
 </script></body></html>

@@ -96,3 +96,9 @@ Còn lỗi: phía sau đầu và mặt sau búi tóc là vân tóc soi gương, 
 Anh Hiệp phát hiện phần trán khác ảnh mẫu. Đo theo đường viền nghiêng: tóc mái thụt vào tới 20,5 mm, do bước ép lưới sát da trong `grid.py`. Sau sửa: lệch 0 đến 2 mm ở phần tóc mái phía trên lông mày. Gáy được đẩy ra theo viền ảnh, búi tóc theo đường múi trong ảnh. Ảnh `ref/back_right.png` (sau gáy) dùng làm màu cho tóc sau, búi tóc và gáy.
 
 Nửa nghiêng phải của ảnh đó chưa dùng: búi tóc nhỏ và cao hơn ảnh nghiêng trái, và có nốt ruồi ở má phải trong khi các ảnh khác chỉ có ở má trái. iPhone thật: 30 hình/giây (ảnh chụp của anh Hiệp, pin 9%).
+
+---
+
+# T1f: chốt tóc mái vuốt gọn (theo ảnh chếch), thêm biểu cảm
+
+Anh Hiệp chọn kiểu tóc mái theo ảnh chếch. GLB có thêm răng, nướu, lưỡi (ICT-FaceKit, màu phẳng) và 9 hình biểu cảm: chớp hai mắt, mở miệng, cười, funnel, pucker, stretch, close, nhướng mày. Ảnh ở `out/bieu_cam.png`. "Nói thử" là cử động lặp ngẫu nhiên, chưa khớp âm thanh. Khi nhắm mắt, lông mi in trên mí nên trông như vệt.

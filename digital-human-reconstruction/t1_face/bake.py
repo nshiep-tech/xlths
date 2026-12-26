@@ -46,7 +46,7 @@ def bake(uvc, vid, S, hair, bun=False):
         vis = np.clip((remap(s['zs' if hair else 'zk'], mx, my, 1, 1e9)+.008-dq)/.006, 0, 1); inn = (Q > 1).all(1) & (Q < 1252).all(1)
         if not hair: ox, oy = [remap(s['off'][..., k], mx, my) for k in (0, 1)]; mx, my = mx+ox, my+oy
         f = np.clip((remap(s['fg'], mx, my)-.6)*2.5, 0, 1); a = remap(s['a'], mx, my); col = remap(s['im'] if s['v'] == 'front' else CL[s['v']], mx, my, cv2.INTER_CUBIC, 0, cv2.BORDER_REPLICATE)
-        lo = s01(*((2, 9) if hair else (28, 45)), np.abs(ph)); tp = s01(.137, .152, pt[:, 2]) if hair and not bun else 0; lo = lo*(1-tp)+s01(14, 26, np.abs(ph))*tp; hi = s01(*((26, 40) if hair else (50, 66)), np.abs(ph)); w = {'front': 1-lo, 'quarter': lo*(1-hi)*(ph > 0), 'left': hi*(ph > 0)*(1-wb)}[s['v']]
+        lo = s01(*((2, 9) if hair else (28, 45)), np.abs(ph)); tp = s01(.120, .130, pt[:, 2]) if hair and not bun else 0; lo = lo*(1-tp)+s01(14, 26, np.abs(ph))*tp; lo = np.maximum(lo, 1-tp) if hair and not bun else lo; hi = s01(*((26, 40) if hair else (50, 66)), np.abs(ph)); w = {'front': 1-lo, 'quarter': lo*(1-hi)*(ph > 0), 'left': hi*(ph > 0)*(1-wb)}[s['v']]
         ok = vis*inn*f*s01(.12, .4, c)*(s01(.45, .75, a) if hair else 1-s01(.12, .4, remap(AD[s['v']], mx, my))); lab = cv2.cvtColor((col.clip(0, 255)/255).astype(np.float32)[None], cv2.COLOR_BGR2LAB)[0]; far = s01(35, 45, np.abs(phi))
         if hair: ok = ok*(1-far*s01(40, 52, lab[:, 0]))                # bo dom sang o vien toc
         else: ok = ok*(1-np.maximum(far, s01(-.05, -.06, pt[:, 2]))*(1-s01(1, 5, lab[:, 2])))      # bo mau ao va nen
@@ -74,7 +74,7 @@ AD['front'] *= (lambda y, x: np.maximum(s01(500, 545, y)+s01(378, 352, y), s01(6
 # tran: giu nguyen anh, toc noi nam de len
 def tran(o, pos, m):
     """xoa vet soi toc in tren da tran"""
-    zb_ = zpx(352); w = (s01(zb_, zb_+.006, pos[..., 2])*s01(-.03, -.05, pos[..., 1])*m)[..., None]; c = cv2.morphologyEx(o.astype(np.float32), cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (45, 45))); return o*(1-w)+cv2.GaussianBlur(c, (0, 0), 9)*w
+    zb_ = zpx(388); w = (s01(zb_, zb_+.005, pos[..., 2])*s01(-.03, -.05, pos[..., 1])*m)[..., None]; c = cv2.morphologyEx(o.astype(np.float32), cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (65, 65))); return o*(1-w)+cv2.GaussianBlur(c, (0, 0), 9)*w
 def grid_uv(nu, nv, base):
     i = np.arange(nu*nv).reshape(nv, nu); j = np.arange(nu); a, b, c, d = i[:-1], np.roll(i, -1, 1)[:-1], np.roll(i, -1, 1)[1:], i[1:]; u0, v0 = np.meshgrid(j/nu, np.arange(nv-1)/(nv-1)); u1 = u0+1/nu; v1 = v0+1/(nv-1); q_ = lambda x, y: np.stack([x, y], -1).reshape(-1, 2); A_, B_, C_, D_ = q_(u0, v0), q_(u1, v0), q_(u1, v1), q_(u0, v1); a, b, c, d = [x.ravel()+base for x in (a, b, c, d)]
     return np.vstack([np.stack([a, b, c], 1), np.stack([a, c, d], 1)]), np.vstack([np.stack([A_, B_, C_], 1), np.stack([A_, C_, D_], 1)])
@@ -85,6 +85,21 @@ def locks():
     for x0, x1 in ((295, 500), (790, 960)):
         nx, ny = 13, 25; g = [(x, y) for y in np.linspace(385, 900, ny) for x in np.linspace(x0, x1, nx)]; mid = 627; pts = np.array([unproj(PO['front'], x, y, -.016+.04*(max(0, abs(x-mid)-190)/150)**1.5) for x, y in g]); uv = np.array([(x/1254, 1-y/1254) for x, y in g]); i = np.arange(nx*ny).reshape(ny, nx); a, b, c, d = [t.ravel() for t in (i[:-1, :-1], i[:-1, 1:], i[1:, 1:], i[1:, :-1])]; out.append((pts, uv, np.vstack([np.c_[a, d, c], np.c_[a, c, b]])))
     return out
+EXP = dict(eyeBlink_L=['eyeBlink_L'], eyeBlink_R=['eyeBlink_R'], jawOpen=['jawOpen'], smile=['mouthSmile_L', 'mouthSmile_R'], funnel=['mouthFunnel'], pucker=['mouthPucker'], stretch=['mouthStretch_L', 'mouthStretch_R'], close=['mouthClose'], browUp=['browInnerUp_L', 'browInnerUp_R'])
+def morphs():
+    r = lambda n: np.array([l.split()[1:4] for l in open(f"{os.environ['ICT']}/{n}.obj") if l.startswith('v ')], float); b = r('generic_neutral_mesh'); T = lambda a: np.stack([a[:, 0], -a[:, 2], a[:, 1]], 1)*.01
+    out = {}
+    for k, ns in EXP.items(): d = np.zeros((len(V), 3)); d[:len(b)] = sum(T(r(n)-b) for n in ns); out[k] = d
+    return out
+def inside():
+    """rang, nuou, luoi: mau phang, toi dan vao trong mieng"""
+    fs = dict(M_Teeth=[], M_GumsTongue=[]); m = None; o = []
+    for l in open(os.environ['ICT']+'/generic_neutral_mesh.obj'):
+        if l.startswith('usemtl'): m = l.split()[1]
+        elif l.startswith('f ') and m in fs: a = [int(t.split('/')[0])-1 for t in l.split()[1:]]; fs[m].append(a if len(a) == 4 else a+[a[-1]])
+    for k, c in (('M_Teeth', (168, 180, 190)), ('M_GumsTongue', (98, 92, 172))):
+        F = np.array(fs[k]); t = np.vstack([F[:, [0, 1, 2]], F[:, [0, 2, 3]]]); y = X[t][..., 1]; y0 = X[np.unique(t), 1].min(); u = np.clip((y-y0)/.035, .02, .98); im = (np.array(c)[None, None]*(1-.85*np.linspace(0, 1, 64)[None, :, None]**.6)).repeat(8, 0).astype(np.uint8); o.append((k[2:], V, Nn, t, np.stack([u, np.full_like(u, .5)], -1), cv2.imencode('.jpg', im, [1, 95])[1].tobytes(), 0))
+    return o
 def main():
     nX = len(X); ne = 40*24; bs = nX+2*ne; parts = []; tri = lambda F: np.vstack([F[:, [0, 1, 2]], F[:, [0, 2, 3]]]); enc = lambda im, a=None, ql=92: cv2.imencode('.jpg', im, [1, ql])[1].tobytes() if a is None else cv2.imencode('.webp', np.dstack([im, a*255]).clip(0, 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 90])[1].tobytes()
     sk = {}
@@ -104,17 +119,19 @@ def main():
     T_, U = grid_uv(200, 140, bs); o, al, pos, m = bake(U, T_, 2048, True); ph = np.abs(np.degrees(np.arctan2(pos[..., 0], -(pos[..., 1]-.01)))); o = dark(o, s01(22, 40, ph)*m);  y, z = pos[..., 1], pos[..., 2]; rn = np.random.default_rng(1); rag = sum(np.interp(np.arange(2048), np.linspace(0, 2048, n_), rn.normal(size=n_))*am for n_, am in ((40, .003), (260, .003), (900, .0025)))[None]; ph_ = np.abs(np.degrees(np.arctan2(pos[..., 0], -(y-.01)))); a = s01(.25, .75, al)*(1-s01(22, 40, ph_))+s01(.4, .85, al)*s01(22, 40, ph_); fr = s01(.0, -.03, y); a *= s01(-.078, -.066, z)*(1-fr)+fr*s01(-.02, .0, z); a = np.maximum(a, s01(.72, .88, np.arctan2(z-C1[2], np.hypot(pos[..., 0], y)))*m); a = np.maximum(a, s01(112, 120, ph)*s01(-.015, .005, z)*m)
     n_, lb_, st_, _ = cv2.connectedComponentsWithStats((a > .3).astype(np.uint8)); a *= np.r_[1, st_[1:, 4] > 2500][lb_]; cv2.imwrite(f'{W}/bk_toc.png', o); cv2.imwrite(f'{W}/bk_toca.png', a*255); parts.append(('toc', V, Nn, T_, U, enc(o, a), 1))
     T_, U = grid_uv(48, 28, bs+200*140); o, al, pos, m = bake(U, T_, 1024, True, True); o = dark(o, m*1., 80); parts.append(('bui', V, Nn, T_, U, enc(o), 0))
-    im = ref['front'].astype(np.float32); L = cv2.cvtColor(ref['front'], cv2.COLOR_BGR2LAB)[..., 0].astype(np.float32); yy, xx = np.mgrid[0:1254, 0:1254]; face = np.zeros((1254, 1254), np.uint8); cv2.fillConvexPoly(face, cv2.convexHull(RL[:468].astype(np.int32)), 1); a = s01(125, 70, L)*s01(395, 450, yy)*s01(890, 850, yy)*(1-s01(780, 815, yy)*s01(425, 450, xx)*s01(830, 805, xx))*(1-cv2.GaussianBlur(cv2.erode(face, np.ones((45, 45))).astype(np.float32), (0, 0), 6)); c = pull(im, s01(.5, .9, a).astype(np.float32)); tex = enc(dark(c, np.ones((1254, 1254)), 40), a)
+    im = ref['front'].astype(np.float32); L = cv2.cvtColor(ref['front'], cv2.COLOR_BGR2LAB)[..., 0].astype(np.float32); yy, xx = np.mgrid[0:1254, 0:1254]; face = np.zeros((1254, 1254), np.uint8); cv2.fillConvexPoly(face, cv2.convexHull(RL[:468].astype(np.int32)), 1); a = s01(125, 70, L)*s01(395, 450, yy)*s01(890, 850, yy)*(1-s01(780, 815, yy)*s01(425, 450, xx)*s01(830, 805, xx))*(1-cv2.GaussianBlur(cv2.erode(face, np.ones((65, 65))).astype(np.float32), (0, 0), 6)); c = pull(im, s01(.5, .9, a).astype(np.float32)); tex = enc(dark(c, np.ones((1254, 1254)), 40), a)
     for i, (p, uv, t) in enumerate(locks()): parts.append((f'lon{i}', p, np.tile([0, -1., 0], (len(p), 1)), t, uv[t], tex, 1))
-    glb(parts, sys.argv[1])
-def glb(parts, path):
+    parts += inside(); glb(parts, sys.argv[1], morphs())
+def glb(parts, path, MO={}):
     J = dict(asset=dict(version='2.0'), extensionsUsed=['KHR_materials_unlit', 'EXT_texture_webp'], scene=0, scenes=[dict(nodes=list(range(len(parts))))], nodes=[], meshes=[], materials=[], textures=[], images=[], samplers=[dict(wrapT=33071, magFilter=9729, minFilter=9987)], accessors=[], bufferViews=[]); B_ = b''; seen = {}
     def bv(b, tgt=None):
         nonlocal B_; B_ += b'\0'*(-len(B_) % 4); J['bufferViews'].append(dict(buffer=0, byteOffset=len(B_), byteLength=len(b), **({'target': tgt} if tgt else {}))); B_ += b; return len(J['bufferViews'])-1
     for i, (nme, V_, N_, T_, U, img, al) in enumerate(parts):
         key = np.c_[T_.reshape(-1, 1), np.round(U.reshape(-1, 2)*65536)].astype(np.int64); _, fi, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); vi = T_.ravel()[fi]; sw = lambda a: np.c_[a[:, 0], a[:, 2], -a[:, 1]].astype('<f4'); P, N, uv = sw(V_[vi]), sw(N_[vi]), U.reshape(-1, 2)[fi].astype('<f4').copy(); uv[:, 1] = 1-uv[:, 1]; ix = inv.reshape(-1).astype('<u4'); a0 = len(J['accessors'])
         J['accessors'] += [dict(bufferView=bv(P.tobytes(), 34962), componentType=5126, count=len(P), type='VEC3', min=P.min(0).tolist(), max=P.max(0).tolist()), dict(bufferView=bv(N.tobytes(), 34962), componentType=5126, count=len(N), type='VEC3'), dict(bufferView=bv(uv.tobytes(), 34962), componentType=5126, count=len(uv), type='VEC2'), dict(bufferView=bv(ix.tobytes(), 34963), componentType=5125, count=len(ix), type='SCALAR')]
+        tg = {k_: sw(d_[vi]) for k_, d_ in MO.items()} if len(V_) == len(V) else {}; tg = tg if any(np.abs(t_).max() > 1e-5 for t_ in tg.values()) else {}; at = []
+        for t_ in tg.values(): J['accessors'].append(dict(bufferView=bv(t_.tobytes(), 34962), componentType=5126, count=len(t_), type='VEC3', min=t_.min(0).tolist(), max=t_.max(0).tolist())); at.append(dict(POSITION=len(J['accessors'])-1))
         if img not in seen: J['images'].append(dict(bufferView=bv(img), mimeType='image/webp' if al else 'image/jpeg')); k = len(J['images'])-1; J['textures'].append(dict(sampler=0, extensions=dict(EXT_texture_webp=dict(source=k))) if al else dict(sampler=0, source=k)); seen[img] = len(J['textures'])-1
-        J['materials'].append(dict(name=nme, doubleSided=True, pbrMetallicRoughness=dict(baseColorTexture=dict(index=seen[img]), metallicFactor=0), extensions=dict(KHR_materials_unlit={}), **(dict(alphaMode='BLEND') if al else {}))); J['meshes'].append(dict(name=nme, primitives=[dict(attributes=dict(POSITION=a0, NORMAL=a0+1, TEXCOORD_0=a0+2), indices=a0+3, material=i)])); J['nodes'].append(dict(name=nme, mesh=i)); print(nme, len(P), len(T_))
+        J['materials'].append(dict(name=nme, doubleSided=True, pbrMetallicRoughness=dict(baseColorTexture=dict(index=seen[img]), metallicFactor=0), extensions=dict(KHR_materials_unlit={}), **(dict(alphaMode='BLEND') if al else {}))); J['meshes'].append(dict(name=nme, primitives=[dict(attributes=dict(POSITION=a0, NORMAL=a0+1, TEXCOORD_0=a0+2), indices=a0+3, material=i, **(dict(targets=at) if at else {}))], **(dict(weights=[0]*len(at), extras=dict(targetNames=list(tg))) if at else {}))); J['nodes'].append(dict(name=nme, mesh=i)); print(nme, len(P), len(T_))
     J['buffers'] = [dict(byteLength=len(B_))]; j = json.dumps(J).encode(); j += b' '*(-len(j) % 4); B_ += b'\0'*(-len(B_) % 4); open(path, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28+len(j)+len(B_))+struct.pack('<I4s', len(j), b'JSON')+j+struct.pack('<I4s', len(B_), b'BIN\0')+B_); print('GLB MB', round(os.path.getsize(path)/1e6, 2))
 if __name__ == '__main__': main()
