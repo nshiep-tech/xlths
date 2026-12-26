@@ -12,7 +12,7 @@ header b{display:block;font-size:17px}header span{font-size:14px;color:#4c5870}
 #stat{position:absolute;left:14px;top:10px;font-size:13px;color:#4c5870;font-variant-numeric:tabular-nums}
 nav{background:#fff;padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:grid;gap:8px;justify-content:center}
 .row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
-button{min-height:44px;padding:0 12px;border:1px solid #c9c4dc;border-radius:8px;background:#fff;color:#1d2433;font:inherit;font-size:15px;cursor:pointer}
+button{min-height:44px;padding:0 9px;border:1px solid #c9c4dc;border-radius:8px;background:#fff;color:#1d2433;font:inherit;font-size:15px;cursor:pointer}
 button[aria-pressed=true]{background:#dcd5f7;border-color:#6c5bb8}button:focus-visible{outline:3px solid #6c5bb8;outline-offset:1px}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script></head>
@@ -28,7 +28,7 @@ import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const $ = s => document.querySelector(s), stage = $('#stage'), msg = $('#msg');
-const VIEWS = [['Phải', -90], ['Chếch', -45], ['Trước', 0], ['Chếch', 45], ['Trái', 90]];
+const VIEWS = [['Phải', -90], ['Chếch', -45], ['Trước', 0], ['Chếch', 45], ['Trái', 90], ['Sau', 180]];
 $('#views').innerHTML = VIEWS.map(([n, a]) => `<button data-a="${a}" aria-label="Góc ${a} độ">${n}</button>`).join('');
 try {
   const r = new T.WebGLRenderer({ antialias: true }); r.setPixelRatio(Math.min(devicePixelRatio, 2)); stage.append(r.domElement);
@@ -44,7 +44,7 @@ try {
   const ms = []; let tri = 0;
   g.scene.traverse(o => { if (!o.isMesh) return; ms.push(o); tri += o.geometry.index.count / 3; const m = o.material, n = m.name; o.userData = { tex: m, n };
     if (m.map) m.map.anisotropy = r.capabilities.getMaxAnisotropy();
-    if (n === 'toc' || n.startsWith('lon')) { m.transparent = true; m.alphaTest = n === 'toc' ? .3 : .04; m.depthWrite = n === 'toc'; m.side = n === 'toc' ? T.FrontSide : T.DoubleSide; o.renderOrder = n === 'toc' ? 2 : 1; } });
+    if (n === 'toc' || n.startsWith('lon')) { m.transparent = true; m.alphaTest = n === 'toc' ? .3 : .04; m.depthWrite = n === 'toc'; m.side = T.DoubleSide; o.renderOrder = n === 'toc' ? 2 : 1; } });
   scene.add(g.scene); mid.set(0, .025, 0); c.target.copy(mid); fit(); go(0); msg.hidden = true;
   addEventListener('resize', () => { const a = c.getAzimuthalAngle() * 180 / Math.PI; fit(); go(a); });
   document.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;

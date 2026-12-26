@@ -28,17 +28,25 @@ def nobrow(v):
     return o
 brow_ = {v: nobrow(v) for v in PO}
 AD = {v: (cv2.dilate(raw[v][0]*brow_[v], np.ones((13, 13)))*s01(.6, .9, raw[v][1])).astype(np.float32) for v in PO}
-def bake(uvc, vid, S, hair):
+BK = cv2.imread(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ref/back_right.png'))[:, :624].astype(np.float32); BL = cv2.cvtColor(BK.astype(np.uint8), cv2.COLOR_BGR2LAB).astype(np.float32); BA = np.clip((165-BL[..., 0])/75, 0, 1)
+_h = lambda im, m: np.median(im[m], 0); GH = _h(ref['left'].astype(np.float32), np.pad(np.ones((300, 300), bool), ((250, 704), (500, 454))))/np.maximum(_h(BK, np.pad(np.ones((250, 300), bool), ((400, 604), (160, 164)))), 1); GS = _h(ref['left'].astype(np.float32), np.pad(np.ones((80, 120), bool), ((860, 314), (600, 534))))/_h(BK, np.pad(np.ones((60, 160), bool), ((770, 424), (230, 234)))); print('can mau sau', GH.round(2), GS.round(2))
+def backsrc(pt, nn, hair, bun):
+    x, z = pt[:, 0], pt[:, 2]
+    if bun: mx = 326-x/.060*132; my = np.interp(z, [.012, .156], [380, 146])
+    else: mx = 317-2230*x; my = np.interp(z, [-.30, -.149, -.112, -.044, .012, .156, .194], [1400, 1000, 850, 690, 385, 140, 100])
+    a = remap(BA, mx, my); col = remap(BK, mx, my, cv2.INTER_CUBIC, 0, cv2.BORDER_REPLICATE)*(GH if hair else GS).clip(.6, 1.5); b = remap(BL[..., 2], mx, my)
+    inn = (mx > 2)*(mx < 621)*(my > 2)*(my < 1000)*s01(.1, .4, nn[:, 1]); return col, a, inn*(s01(.45, .75, a) if hair else (1-s01(.1, .35, remap(cv2.dilate(BA, np.ones((9, 9))), mx, my)))*s01(129, 133, b)), inn
+def bake(uvc, vid, S, hair, bun=False):
     """uvc: (nt,3,2) toa do UV; vid: (nt,3) dinh"""
     n = len(uvc); P = uvc.reshape(-1, 2)*[S, -S]+[0, S]; v = vid.ravel(); zb, G = zbuf(P, np.zeros(3*n), np.arange(3*n).reshape(n, 3), np.c_[V[v], Nn[v]], S); m = zb < 1e8; pt, nn = G[m][:, :3], un(G[m][:, 3:]); ims, ws, als = [], [], []
-    phi = np.degrees(np.arctan2(pt[:, 0], -(pt[:, 1]-.01)))            # 0 = chinh dien, + = ben trai nhan vat
+    phi = np.degrees(np.arctan2(nn[:, 0], -nn[:, 1])) if bun else np.degrees(np.arctan2(pt[:, 0], -(pt[:, 1]-.01))); wb = s01(*((112, 142) if bun else (102, 128)), np.abs(phi))            # 0 = chinh dien, + = ben trai nhan vat
     full = lambda x: (lambda o: (o.__setitem__(m, x), o)[1])(np.zeros((S, S)+x.shape[1:], np.float32)); g0 = None
     for s in sorted(SRC, key=lambda s: (s['v'] != 'front', s['mir'])):
         sg = np.array([-1, 1, 1]) if s['mir'] else np.ones(3); ph = -phi if s['mir'] else phi; Q, dq = proj(pt*sg, PO[s['v']]); R = Ro.from_rotvec(PO[s['v']][:3]).as_matrix(); c = (un(C0+R.T@np.array([0, -DIST, 0])-pt*sg)*(nn*sg)).sum(1); mx, my = Q[:, 0], Q[:, 1]
         vis = np.clip((remap(s['zs' if hair else 'zk'], mx, my, 1, 1e9)+.008-dq)/.006, 0, 1); inn = (Q > 1).all(1) & (Q < 1252).all(1)
         if not hair: ox, oy = [remap(s['off'][..., k], mx, my) for k in (0, 1)]; mx, my = mx+ox, my+oy
         f = np.clip((remap(s['fg'], mx, my)-.6)*2.5, 0, 1); a = remap(s['a'], mx, my); col = remap(s['im'] if s['v'] == 'front' else CL[s['v']], mx, my, cv2.INTER_CUBIC, 0, cv2.BORDER_REPLICATE)
-        lo = s01(28, 45, np.abs(ph)); hi = s01(55, 72, np.abs(ph)); w = {'front': 1-lo, 'quarter': lo*(1-hi)*(ph > 0), 'left': hi*(ph > 0)}[s['v']]
+        lo = s01(*((20, 34) if hair else (28, 45)), np.abs(ph)); hi = s01(55, 72, np.abs(ph)); w = {'front': 1-lo, 'quarter': lo*(1-hi)*(ph > 0), 'left': hi*(ph > 0)*(1-wb)}[s['v']]
         ok = vis*inn*f*s01(.12, .4, c)*(s01(.45, .75, a) if hair else 1-s01(.12, .4, remap(AD[s['v']], mx, my))); lab = cv2.cvtColor((col.clip(0, 255)/255).astype(np.float32)[None], cv2.COLOR_BGR2LAB)[0]; far = s01(35, 45, np.abs(phi))
         if hair: ok = ok*(1-far*s01(40, 52, lab[:, 0]))                # bo dom sang o vien toc
         else: ok = ok*(1-np.maximum(far, s01(-.05, -.06, pt[:, 2]))*(1-s01(1, 5, lab[:, 2])))      # bo mau ao va nen
@@ -53,6 +61,7 @@ def bake(uvc, vid, S, hair):
             if s['v'] == 'front': low = b_; cf = np.clip(cv2.GaussianBlur(M, (0, 0), S/22)*2.5, 0, 1)[..., None]
             else: F = F*(1+(np.clip(low/np.maximum(b_, 1), .7, 1.4)-1)*cf)
         ims.append(F); ws.append(M*(full(w)+2e-3))
+    cb, ab, ob, ib = backsrc(pt, nn, hair, bun); M = full(ob); ims.append(pull(full(cb), M)); ws.append(M*full(wb)); als.append((full(ab), full(wb*ib)))
     W_ = sum(ws); best = multiband(ims, ws); t = np.clip(W_*400, 0, 1); base = pull(best, t*m); o = pull(best*t[..., None]+base*(1-t[..., None]), cv2.erode(m.astype(np.float32), np.ones((3, 3))))
     A_ = sum(a*w for a, w in als); wa = sum(w for _, w in als); al = np.where(wa > 1e-3, A_/np.maximum(wa, 1e-3), full((pt[:, 1] > .0).astype(np.float32))); return o.clip(0, 255), al.astype(np.float32), full(pt), m
 def dark(o, w, top=58):
@@ -61,7 +70,7 @@ def reflect(o, t0, c, gain):
     """phia sau chua co anh: soi guong van toc tu hai ben (tam)"""
     S = o.shape[1]; t = (np.arange(S)+.5)/S; d = (t-c+.5) % 1-.5; h = np.abs(d); e = np.where(h < t0, t0+(t0-h)*gain, h); src = ((c+np.sign(d)*e) % 1)*S-.5; w = s01(t0*1.12, t0*.98, h)[None, :, None]
     mx, my = np.meshgrid(src.astype(np.float32), np.arange(o.shape[0], dtype=np.float32)); return o*(1-w)+cv2.remap(o.astype(np.float32), mx, my, 1, borderMode=cv2.BORDER_WRAP)*w
-AD['front'] *= s01(500, 545, np.mgrid[0:1254, 0:1254][0]).astype(np.float32)      # tran: giu nguyen anh, toc noi nam de len
+AD['front'] *= (lambda y: s01(500, 545, y)+s01(345, 315, y))(np.mgrid[0:1254, 0:1254][0]).astype(np.float32)      # tran: giu nguyen anh, toc noi nam de len
 def grid_uv(nu, nv, base):
     i = np.arange(nu*nv).reshape(nv, nu); j = np.arange(nu); a, b, c, d = i[:-1], np.roll(i, -1, 1)[:-1], np.roll(i, -1, 1)[1:], i[1:]; u0, v0 = np.meshgrid(j/nu, np.arange(nv-1)/(nv-1)); u1 = u0+1/nu; v1 = v0+1/(nv-1); q_ = lambda x, y: np.stack([x, y], -1).reshape(-1, 2); A_, B_, C_, D_ = q_(u0, v0), q_(u1, v0), q_(u1, v1), q_(u0, v1); a, b, c, d = [x.ravel()+base for x in (a, b, c, d)]
     return np.vstack([np.stack([a, b, c], 1), np.stack([a, c, d], 1)]), np.vstack([np.stack([A_, B_, C_], 1), np.stack([A_, C_, D_], 1)])
@@ -85,12 +94,13 @@ def main():
         add = 0; wt = 0
         for sg, ww in ((S/340, 1.), (S/110, .02), (S/40, .0006)): add = add+ww*cv2.GaussianBlur(D0, (0, 0), sg)*sg**2; wt = wt+ww*cv2.GaussianBlur(M0, (0, 0), sg)*sg**2
         o = np.clip(o+add/(wt+.0004)[..., None]*s01(0, .004, wt)[..., None], 0, 255)
-        k = (s01(.012, .03, pos[..., 1])*s01(-.03, -.012, pos[..., 2]))[..., None]*m[..., None]; o = o*(1-k)+np.array([26, 23, 27])*k; cv2.imwrite(f'{W}/bk_{nme}.png', o); parts.append((nme, V, Nn, T_, U, enc(o), 0))
+        k = (s01(.035, .05, pos[..., 1])*s01(-.03, -.012, pos[..., 2]))[..., None]*m[..., None]; o = o*(1-k)+np.array([26, 23, 27])*k; cv2.imwrite(f'{W}/bk_{nme}.png', o); parts.append((nme, V, Nn, T_, U, enc(o), 0))
     for e in (0, 1):
         T_, U = grid_uv(40, 24, nX+e*ne); o, *_ = bake(U, T_, 512, False); parts.append((f'mat_cau{e}', V, Nn, T_, U, enc(o), 0))
-    T_, U = grid_uv(200, 140, bs); o, al, pos, m = bake(U, T_, 2048, True); ph = np.abs(np.degrees(np.arctan2(pos[..., 0], -(pos[..., 1]-.01)))); o = dark(o, s01(50, 65, ph)*m); o = reflect(o, 58/360, .75, .55); y, z = pos[..., 1], pos[..., 2]; a = s01(.25, .75, al); fr = s01(.0, -.03, y); a *= s01(-.052, -.040, z)*(1-fr)+fr*s01(-.02, .0, z); a = np.maximum(a, s01(.72, .88, np.arctan2(z-C1[2], np.hypot(pos[..., 0], y)))*m); a = np.maximum(a, s01(112, 120, ph)*s01(-.052, -.040, z)*m); cv2.imwrite(f'{W}/bk_toc.png', o); cv2.imwrite(f'{W}/bk_toca.png', a*255); parts.append(('toc', V, Nn, T_, U, enc(o, a), 1))
-    T_, U = grid_uv(48, 28, bs+200*140); o, al, pos, m = bake(U, T_, 512, True); o = reflect(dark(o, m*1.), 50/360, .25, .8); parts.append(('bui', V, Nn, T_, U, enc(o), 0))
-    im = ref['front'].astype(np.float32); L = cv2.cvtColor(ref['front'], cv2.COLOR_BGR2LAB)[..., 0].astype(np.float32); yy, xx = np.mgrid[0:1254, 0:1254]; face = np.zeros((1254, 1254), np.uint8); cv2.fillConvexPoly(face, cv2.convexHull(RL[:468].astype(np.int32)), 1); a = s01(125, 70, L)*s01(450, 530, yy)*s01(890, 850, yy)*(1-s01(780, 815, yy)*s01(425, 450, xx)*s01(830, 805, xx))*(1-cv2.GaussianBlur(cv2.erode(face, np.ones((45, 45))).astype(np.float32), (0, 0), 6)); c = pull(im, s01(.5, .9, a).astype(np.float32)); tex = enc(dark(c, np.ones((1254, 1254))), a)
+    T_, U = grid_uv(200, 140, bs); o, al, pos, m = bake(U, T_, 2048, True); ph = np.abs(np.degrees(np.arctan2(pos[..., 0], -(pos[..., 1]-.01)))); o = dark(o, s01(22, 40, ph)*m);  y, z = pos[..., 1], pos[..., 2]; rn = np.random.default_rng(1); rag = sum(np.interp(np.arange(2048), np.linspace(0, 2048, n_), rn.normal(size=n_))*am for n_, am in ((40, .003), (260, .003), (900, .0025)))[None]; ph_ = np.abs(np.degrees(np.arctan2(pos[..., 0], -(y-.01)))); a = s01(.25, .75, al)*(1-s01(22, 40, ph_))+s01(.4, .85, al)*s01(22, 40, ph_); fr = s01(.0, -.03, y); a *= s01(-.078, -.066, z)*(1-fr)+fr*s01(-.02, .0, z); a = np.maximum(a, s01(.72, .88, np.arctan2(z-C1[2], np.hypot(pos[..., 0], y)))*m); a = np.maximum(a, s01(112, 120, ph)*s01(-.015, .005, z)*m)
+    n_, lb_, st_, _ = cv2.connectedComponentsWithStats((a > .3).astype(np.uint8)); a *= np.r_[1, st_[1:, 4] > 2500][lb_]; cv2.imwrite(f'{W}/bk_toc.png', o); cv2.imwrite(f'{W}/bk_toca.png', a*255); parts.append(('toc', V, Nn, T_, U, enc(o, a), 1))
+    T_, U = grid_uv(48, 28, bs+200*140); o, al, pos, m = bake(U, T_, 1024, True, True); o = dark(o, m*1., 80); parts.append(('bui', V, Nn, T_, U, enc(o), 0))
+    im = ref['front'].astype(np.float32); L = cv2.cvtColor(ref['front'], cv2.COLOR_BGR2LAB)[..., 0].astype(np.float32); yy, xx = np.mgrid[0:1254, 0:1254]; face = np.zeros((1254, 1254), np.uint8); cv2.fillConvexPoly(face, cv2.convexHull(RL[:468].astype(np.int32)), 1); a = s01(125, 70, L)*s01(465, 525, yy)*s01(890, 850, yy)*(1-s01(780, 815, yy)*s01(425, 450, xx)*s01(830, 805, xx))*(1-cv2.GaussianBlur(cv2.erode(face, np.ones((45, 45))).astype(np.float32), (0, 0), 6)); c = pull(im, s01(.5, .9, a).astype(np.float32)); tex = enc(dark(c, np.ones((1254, 1254))), a)
     for i, (p, uv, t) in enumerate(locks()): parts.append((f'lon{i}', p, np.tile([0, -1., 0], (len(p), 1)), t, uv[t], tex, 1))
     glb(parts, sys.argv[1])
 def glb(parts, path):

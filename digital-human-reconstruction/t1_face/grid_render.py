@@ -14,7 +14,7 @@ def soft(v):
     if v == 'left': e = np.zeros_like(L); cv2.ellipse(e, (678, 552), (62, 98), 15, 0, 360, 1, -1); ex *= 1-e
     else:
         lm = RL if v == 'front' else RQ
-        for g in (EYEI[:16], EYEI[16:], BROW[0], BROW[1]): t = np.zeros_like(L); cv2.fillConvexPoly(t, cv2.convexHull(lm[g].astype(np.int32)), 1); ex *= 1-cv2.GaussianBlur(cv2.dilate(t, np.ones((31, 31))), (0, 0), 3)
+        for g in (EYEI[:16], EYEI[16:], BROW[0], BROW[1]): t = np.zeros_like(L); cv2.fillConvexPoly(t, cv2.convexHull(lm[g].astype(np.int32)), 1); ex *= 1-cv2.GaussianBlur(cv2.dilate(t, np.ones((41, 41) if len(g) == 16 else (17, 17))), (0, 0), 5)
     return (a*ex).astype(np.float32)
 def clean(v):
     im = ref[v].copy(); m = np.zeros(im.shape[:2], np.uint8); cv2.circle(m, dict(quarter=(664, 607), left=(381, 604), front=(776, 596))[v], 7, 1, -1); return cv2.inpaint(im, m, 5, cv2.INPAINT_TELEA).astype(np.float32)

@@ -88,3 +88,11 @@ Giới hạn: má phải và tóc bên phải là ảnh trái lật gương; ch�
 `bake.py` gộp ba ảnh thành một bộ texture (hòa nhiều tầng), xuất `viewer_dau/dau.glb` (3,5 MB, 91.092 tam giác). `viewer_dau/index.html` là trang xem. Đã mở bằng Chromium ở khổ máy tính và 390 px; ảnh các góc ở `out/web_cac_goc.png`. Chưa thử trên iPhone thật.
 
 Còn lỗi: phía sau đầu và mặt sau búi tóc là vân tóc soi gương, chưa có ảnh thật; búi tóc là khối bầu dục; tóc mai tách nhẹ khi nhìn nghiêng; khe hở nhỏ ở mép trán phía xa; dây chuyền in trên da; ánh sáng dính sẵn trong ảnh. Chưa có biểu cảm, chưa ghép thân.
+
+---
+
+# T1e: sửa tóc mái, gáy, búi tóc; thêm ảnh sau gáy
+
+Anh Hiệp phát hiện phần trán khác ảnh mẫu. Đo theo đường viền nghiêng: tóc mái thụt vào tới 20,5 mm, do bước ép lưới sát da trong `grid.py`. Sau sửa: lệch 0 đến 2 mm ở phần tóc mái phía trên lông mày. Gáy được đẩy ra theo viền ảnh, búi tóc theo đường múi trong ảnh. Ảnh `ref/back_right.png` (sau gáy) dùng làm màu cho tóc sau, búi tóc và gáy.
+
+Nửa nghiêng phải của ảnh đó chưa dùng: búi tóc nhỏ và cao hơn ảnh nghiêng trái, và có nốt ruồi ở má phải trong khi các ảnh khác chỉ có ở má trái. iPhone thật: 30 hình/giây (ảnh chụp của anh Hiệp, pin 9%).
