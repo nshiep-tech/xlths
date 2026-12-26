@@ -1,0 +1,339 @@
+{
+ "buoc": [
+  {
+   "front_mean_pct": 2.72,
+   "front_p95_pct": 5.81,
+   "jaw_pct": 6.94,
+   "profile_mean_pct": 1.76,
+   "profile_max_pct": 8.81,
+   "keys_pct": [
+    2.3,
+    0.5,
+    0.9,
+    0.3,
+    0.6,
+    3.3,
+    0.1,
+    6.0
+   ]
+  },
+  {
+   "front_mean_pct": 2.53,
+   "front_p95_pct": 5.37,
+   "jaw_pct": 4.41,
+   "profile_mean_pct": 0.58,
+   "profile_max_pct": 5.68,
+   "keys_pct": [
+    0.8,
+    3.7,
+    0.2,
+    1.0,
+    1.4,
+    3.2,
+    1.3,
+    6.5
+   ]
+  },
+  {
+   "front_mean_pct": 2.15,
+   "front_p95_pct": 4.46,
+   "jaw_pct": 4.1,
+   "profile_mean_pct": 0.58,
+   "profile_max_pct": 5.09,
+   "keys_pct": [
+    1.8,
+    3.1,
+    0.4,
+    0.9,
+    1.1,
+    3.3,
+    2.0,
+    7.2
+   ]
+  },
+  {
+   "front_mean_pct": 1.55,
+   "front_p95_pct": 3.23,
+   "jaw_pct": 3.56,
+   "profile_mean_pct": 0.57,
+   "profile_max_pct": 5.18,
+   "keys_pct": [
+    1.7,
+    3.1,
+    0.3,
+    0.9,
+    1.2,
+    3.3,
+    2.0,
+    7.2
+   ]
+  },
+  {
+   "front_mean_pct": 1.53,
+   "front_p95_pct": 3.18,
+   "jaw_pct": 3.11,
+   "profile_mean_pct": 0.56,
+   "profile_max_pct": 5.23,
+   "keys_pct": [
+    1.7,
+    3.1,
+    0.3,
+    0.9,
+    1.1,
+    3.3,
+    2.1,
+    7.3
+   ]
+  },
+  {
+   "front_mean_pct": 1.54,
+   "front_p95_pct": 3.18,
+   "jaw_pct": 3.45,
+   "profile_mean_pct": 0.56,
+   "profile_max_pct": 5.24,
+   "keys_pct": [
+    1.7,
+    3.1,
+    0.3,
+    0.9,
+    1.2,
+    3.3,
+    2.1,
+    7.3
+   ]
+  },
+  {
+   "front_mean_pct": 1.49,
+   "front_p95_pct": 3.05,
+   "jaw_pct": 2.96,
+   "profile_mean_pct": 0.57,
+   "profile_max_pct": 5.33,
+   "keys_pct": [
+    1.7,
+    3.0,
+    0.3,
+    0.9,
+    1.1,
+    3.2,
+    2.1,
+    7.3
+   ]
+  },
+  {
+   "front_mean_pct": 1.54,
+   "front_p95_pct": 3.19,
+   "jaw_pct": 3.29,
+   "profile_mean_pct": 0.56,
+   "profile_max_pct": 5.23,
+   "keys_pct": [
+    1.6,
+    3.1,
+    0.3,
+    0.9,
+    1.2,
+    3.3,
+    2.1,
+    7.3
+   ]
+  },
+  {
+   "front_mean_pct": 1.57,
+   "front_p95_pct": 3.24,
+   "jaw_pct": 3.1,
+   "profile_mean_pct": 0.57,
+   "profile_max_pct": 5.27,
+   "keys_pct": [
+    1.7,
+    3.1,
+    0.3,
+    0.9,
+    1.1,
+    3.2,
+    2.1,
+    7.3
+   ]
+  },
+  {
+   "front_mean_pct": 1.42,
+   "front_p95_pct": 2.35,
+   "jaw_pct": 1.51,
+   "profile_mean_pct": 0.41,
+   "profile_max_pct": 2.12,
+   "keys_pct": [
+    1.6,
+    1.7,
+    0.6,
+    0.5,
+    0.5,
+    3.5,
+    1.5,
+    7.8
+   ]
+  },
+  {
+   "front_mean_pct": 0.93,
+   "front_p95_pct": 1.92,
+   "jaw_pct": 2.06,
+   "profile_mean_pct": 0.43,
+   "profile_max_pct": 2.06,
+   "keys_pct": [
+    1.5,
+    1.4,
+    0.6,
+    0.6,
+    0.4,
+    3.4,
+    1.5,
+    7.7
+   ]
+  },
+  {
+   "front_mean_pct": 0.95,
+   "front_p95_pct": 1.99,
+   "jaw_pct": 1.34,
+   "profile_mean_pct": 0.45,
+   "profile_max_pct": 2.2,
+   "keys_pct": [
+    1.3,
+    1.4,
+    0.6,
+    0.5,
+    0.5,
+    3.4,
+    1.5,
+    7.9
+   ]
+  },
+  {
+   "front_mean_pct": 0.81,
+   "front_p95_pct": 1.58,
+   "jaw_pct": 1.03,
+   "profile_mean_pct": 0.45,
+   "profile_max_pct": 2.13,
+   "keys_pct": [
+    1.3,
+    1.3,
+    0.5,
+    0.5,
+    0.5,
+    3.4,
+    1.4,
+    7.8
+   ]
+  },
+  {
+   "front_mean_pct": 0.71,
+   "front_p95_pct": 1.66,
+   "jaw_pct": 1.07,
+   "profile_mean_pct": 0.46,
+   "profile_max_pct": 2.17,
+   "keys_pct": [
+    1.2,
+    1.4,
+    0.5,
+    0.5,
+    0.5,
+    3.4,
+    1.4,
+    7.8
+   ]
+  },
+  {
+   "front_mean_pct": 0.79,
+   "front_p95_pct": 1.57,
+   "jaw_pct": 0.96,
+   "profile_mean_pct": 0.46,
+   "profile_max_pct": 2.14,
+   "keys_pct": [
+    1.2,
+    1.4,
+    0.5,
+    0.5,
+    0.5,
+    3.4,
+    1.4,
+    7.8
+   ]
+  },
+  {
+   "front_mean_pct": 0.75,
+   "front_p95_pct": 1.68,
+   "jaw_pct": 1.05,
+   "profile_mean_pct": 0.47,
+   "profile_max_pct": 2.2,
+   "keys_pct": [
+    1.2,
+    1.4,
+    0.5,
+    0.5,
+    0.6,
+    3.4,
+    1.4,
+    7.8
+   ]
+  },
+  {
+   "front_mean_pct": 0.88,
+   "front_p95_pct": 2.06,
+   "jaw_pct": 1.26,
+   "profile_mean_pct": 0.47,
+   "profile_max_pct": 2.18,
+   "keys_pct": [
+    1.2,
+    1.4,
+    0.5,
+    0.5,
+    0.5,
+    3.4,
+    1.4,
+    7.8
+   ]
+  }
+ ],
+ "NA": 8,
+ "goc_nghieng_uoc_luong": 86.0,
+ "thong_so": {
+  "id000": 2.471,
+  "id001": 0.586,
+  "id002": 3.0,
+  "id003": 3.0,
+  "id007": 1.435,
+  "id010": 0.732,
+  "id012": 2.433,
+  "id015": 2.112,
+  "id019": 0.61,
+  "id023": 0.564,
+  "id024": 0.247,
+  "id026": 0.516,
+  "id027": 0.129,
+  "id030": 0.755,
+  "id031": 0.397,
+  "id032": 0.29,
+  "id034": 0.52,
+  "id035": 0.479,
+  "id036": 0.828,
+  "id042": 0.244,
+  "id044": 0.411,
+  "id046": 0.523,
+  "id047": 0.341,
+  "id054": 0.097,
+  "id055": 0.248,
+  "id056": 0.227,
+  "id059": 0.021,
+  "id061": 0.302,
+  "id062": 0.314,
+  "id063": 0.226,
+  "id066": 0.164,
+  "id072": 0.184,
+  "id074": 0.49,
+  "id077": 0.16,
+  "id078": 0.381,
+  "id081": 0.223,
+  "id084": 0.449,
+  "id087": 0.061,
+  "id088": 0.053,
+  "id092": 0.158,
+  "id094": 0.398,
+  "id099": 0.108
+ }
+}
