@@ -26,7 +26,7 @@ def pose():
     for sd in ('_l', '_r'):                                              # khep ngon tay: huong ngon ve song song ngon giua
         M, t = A['hand'+sd]; P = lambda n: M@H[ix(n+sd)]+t; mid = P('middle_03')-P('middle_01'); mid /= np.linalg.norm(mid)
         sg = 1 if sd == '_l' else -1; dn = lambda *q: (lambda a: a/np.linalg.norm(a))(np.array([sg*q[0], q[1], q[2]]))
-        for f, k, tg, e_ in (('index', .9, dn(.40, .14, -.9), 1.22), ('middle', .9, dn(.44, 0, -.9), 1.22), ('ring', .9, dn(.44, -.10, -.9), 1.22), ('pinky', .85, dn(.42, -.22, -.9), 1.2), ('thumb', .9, dn(.27, -.05, -.96), 1.15)):   # huong va do dai ngon doc tren anh truoc + nghieng
+        for f, k, tg, e_ in (('index', .95, dn(.42, .20, -.9), 1.36), ('middle', .95, dn(.44, .08, -.9), 1.34), ('ring', .95, dn(.44, -.05, -.9), 1.34), ('pinky', .9, dn(.42, -.20, -.9), 1.3), ('thumb', .9, dn(.27, -.30, -.93), 1.2)):   # huong va do dai ngon doc tren anh truoc + nghieng
             h = P(f+'_01'); u = P(f+'_03')-h; u /= np.linalg.norm(u); v2 = u*(1-k)+tg*k; v2 /= np.linalg.norm(v2); c = np.cross(u, v2); K = np.array([[0, -c[2], c[1]], [c[2], 0, -c[0]], [-c[1], c[0], 0]]); R = (np.eye(3)+(e_-1)*np.outer(v2, v2))@(np.eye(3)+K+K@K/(1+u@v2)); A[f+'_01'+sd] = (R@M, h-R@M@H[ix(f+'_01'+sd)])
     A['Root'] = A['pelvis']
     for i, n in enumerate(names):
