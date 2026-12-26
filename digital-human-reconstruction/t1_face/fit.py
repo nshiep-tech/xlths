@@ -30,6 +30,10 @@ def lms(img):
     r = det.detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=cv2.cvtColor(img, cv2.COLOR_BGR2RGB).copy()))
     return np.array([[q.x*img.shape[1], q.y*img.shape[0]] for q in r.face_landmarks[0]])*(SZ/img.shape[0]) if r.face_landmarks else None
 # ---------- render
+def gaze(X, c, rad, side):
+    if PF is None: return (math.pi/2, 0, 0)
+    t = RL[473 if side == 0 else 468]; P = proj(c[None]+[[0, -rad, 0]], PF)[0][0]; k = PF[5]*rad; a, b = np.clip((t-P)/k, -.35, .35)
+    return (math.pi/2+math.asin(b), 0, math.asin(a))
 def mesh(name, X, faces, mats, fm):
     m = bpy.data.meshes.new(name); u, inv = np.unique(faces, return_inverse=True); m.from_pydata(X[u].tolist(), [], [f if f[2] != f[3] else f[:3] for f in inv.reshape(faces.shape).tolist()])
     for c in mats: m.materials.append(c)
@@ -66,7 +70,7 @@ def render(X, p, path, res=627, spp=24, sub=1, color=False, LF=None):
     md = o.modifiers.new('s', 'SUBSURF'); md.levels = md.render_levels = sub
     for e in (eL, eR):                            # cau mat tron thay the luoi phu tro
         P = X[e]; c = (P.max(0)+P.min(0))/2; rad = (P[:, 0].max()-P[:, 0].min())/2*(1.045 if BASE == 'ict' else 1)
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=64, ring_count=48, radius=rad, location=c, rotation=(math.pi/2, 0, 0)); q = bpy.context.object
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=64, ring_count=48, radius=rad, location=c, rotation=gaze(X, c, rad, 0 if e is eL else 1)); q = bpy.context.object
         q.data.materials.append(white); q.data.materials.append(iris)
         for f in q.data.polygons: f.use_smooth = True; f.material_index = int(f.center.z > rad*.90)
     L = bpy.data.objects.new('l', bpy.data.lights.new('l', 'AREA')); L.data.energy = 9; L.data.size = 1.2; s.collection.objects.link(L)
@@ -113,14 +117,14 @@ def seqkeys(C, y0, y1):
         if k is None: k = int(np.argmax(seg)) if len(seg) else 0
         i = min(i+3+k, len(xx)-1); out.append((xx[i], yy[i]))
     return np.array(out)
-ref = {k: cv2.imread(f'{HERE}/ref/{k}.png') for k in ('front', 'left')}
+ref = {k: cv2.imread(f'{HERE}/ref/{k}.png') for k in ('front', 'left', 'quarter')}
 def refcontour():
     im = cv2.GaussianBlur(cv2.cvtColor(ref['left'], cv2.COLOR_BGR2LAB).astype(np.float32), (3, 3), 0); C = []
     for y in range(350, 846, 2):
         bg = im[y, 10:150].mean(0); d = np.linalg.norm(im[y]-bg, axis=1) > 14; r = np.where(d & np.roll(d, -1) & np.roll(d, -3) & np.roll(d, -6))[0]; r = r[(r > 180) & (r < 640)]
         if len(r) and not 395 < y < 520: C.append((r[0], y))
     return np.array(C, float)
-RC = refcontour(); RC[RC[:, 1] < 395, 0] = 282; RK = seqkeys(RC, 540, 836); RL = lms(ref['front'])
+RC = refcontour(); RC[RC[:, 1] < 395, 0] = 282; RK = seqkeys(RC, 540, 836); RL = lms(ref['front']); RQ = lms(ref['quarter'])
 def menton(C, ychin):
     """day cam: hang dau tien duoi cam ma vien lui nhanh ra sau"""
     yy, xx = keys(C); j = np.where((yy > ychin-25) & (np.gradient(xx) > 3))[0]; j = j[0] if len(j) else len(yy)-1; return xx[j], yy[j]
@@ -131,6 +135,7 @@ wl = np.ones(478); wl[OVAL] = .6; wl[FOREH] = .1
 EYEI = [33,246,161,160,159,158,157,173,133,155,154,153,145,144,163,7,263,466,388,387,386,385,384,398,362,382,381,380,374,373,390,249]
 LIPI = [61,146,91,181,84,17,314,405,321,375,291,409,270,269,267,0,37,39,40,185,13,14]; NOSI = [1,2,98,327,129,358,64,294,48,278,4,5,45,275,49,279,115,344]
 wl[EYEI] = 2.6; wl[LIPI] = 2.; wl[NOSI] = 2.
+wq = wl.copy(); wq[OVAL] = 1.2; wq[[251, 389, 356, 454, 284]] = .1
 IOD = np.linalg.norm(RL[33]-RL[263])
 PROF = {263: (373, 485), 291: (340, 710)}         # khoe mat, khoe mieng nhin tu ben
 EARP = dict(top=(692, 462), bottom=(640, 650), back=(741, 520))
@@ -157,7 +162,7 @@ def addfree(X, LF, pf):
             if d.max() < sp: break
             c.append(fine[d.argmax()])
         for k in c:
-            km = k*[-1, 1, 1]; a = np.exp(-((X-k)**2).sum(1)/2/sig**2); b = np.exp(-((X-km)**2).sum(1)/2/sig**2); a[~body] = 0; b[~body] = 0; amp = min(.005, sig*.5)
+            km = k*[-1, 1, 1]; a = np.exp(-((X-k)**2).sum(1)/2/sig**2); b = np.exp(-((X-km)**2).sum(1)/2/sig**2); a[eL | eR] = 0; b[eL | eR] = 0; amp = min(.005, sig*.5)
             for ax in range(3):
                 e = np.zeros_like(X)
                 if ax == 0:
@@ -172,10 +177,10 @@ def shape(w):
         P = X[e]; c = (P.max(0)+P.min(0))/2; rad = (P[:, 0].max()-P[:, 0].min())/2*(1.05 if BASE == 'ict' else 1.03); v = X-c; d = np.linalg.norm(v, axis=1); m = body & (d < rad) & (v[:, 1] < -rad*.25)
         X[m] = c+v[m]/d[m, None]*rad
     return X
-def solve(X, w, pf, pl, LF, free=True, reg=6., mask=None, Xb=None):
+def solve(X, w, pf, pl, LF, free=True, pq=None, LQ=None):
     """mot vong Gauss-Newton: LF = moc MediaPipe do tren ban render hien tai (khu sai lech cua bo do)"""
-    global FIXC
-    V1, W1 = hit(LF, X, pf)
+    global FIXC, SUB
+    V1, W1 = hit(LF, X, pf); V5, W5 = hit(LQ, X, pq)
     if FIXC is None or not free:                  # moc duong nghieng gan CO DINH len luoi, tinh mot lan tren mat trung binh
         C, CV, Ct = contour(X, pl); mk = np.vstack([seqkeys(C, *NOSEWIN(X, pl)), [menton(C, NOSEWIN(X, pl)[1])]]); rk = np.vstack([RK, [RM]]); ti, tgt, wt = [], [], []
         for a in range(len(mk)-1):
@@ -183,32 +188,37 @@ def solve(X, w, pf, pl, LF, free=True, reg=6., mask=None, Xb=None):
                 y = mk[a, 1]*(1-f)+mk[a+1, 1]*f; yr = rk[a, 1]*(1-f)+rk[a+1, 1]*f; ti.append(np.abs(C[:, 1]-y).argmin()); tgt.append((np.interp(yr, RC[:, 1], RC[:, 0]), yr)); wt.append(1.)
         for dy in np.r_[10:78:8, 200:241:10]: ti.append(np.abs(C[:, 1]-(mk[0, 1]-dy)).argmin()); tgt.append((np.interp(RK[0, 1]-dy, RC[:, 1], RC[:, 0]), RK[0, 1]-dy)); wt.append(.7)
         ti = np.array(ti); FIXC = CV[ti], Ct[ti], np.array(tgt), np.array(wt)
+        P, _ = proj(X, pl); mid = np.where(body & (np.abs(X[:, 0]) < 1e-4) & (P[:, 1] > mk[-1, 1]-12) & (P[:, 0] > mk[-1, 0]+8))[0]; mid = mid[np.argsort(P[mid, 0])]
+        lo_ = [i for i in mid if P[i, 1] < mk[-1, 1]+14 and P[i, 0] < mk[-1, 0]+150]; xs = P[lo_, 0]; f = (xs-mk[-1, 0])/(xs.max()-mk[-1, 0])
+        g_ = np.array([(RM[0]+t*(468-RM[0]), np.interp(t, [0, .2, .8, 1], [RM[1], 839, 829, 826])) for t in f]); SUB = len(lo_)
+        FIXC = np.vstack([FIXC[0], np.stack([lo_, lo_], 1)]), np.r_[FIXC[1], np.zeros(SUB)], np.vstack([FIXC[2], g_]), np.r_[FIXC[3], np.full(SUB, .8)]
     V2, t2, tgt, wt = FIXC
     e = earpts(X, pl); PV, PW = V1[list(PROF)], W1[list(PROF)]; ek = list(EARP)
-    vi = np.concatenate([V1.ravel(), V2.ravel(), PV.ravel(), [e[k] for k in ek]]); u, inv = np.unique(vi, return_inverse=True); Bu = X[u]; Du = DS[:, u]
-    n1, n2, n3 = V1.size, V2.size, PV.size; I1 = inv[:n1].reshape(-1, 3); I2 = inv[n1:n1+n2].reshape(-1, 2); I3 = inv[n1+n2:n1+n2+n3].reshape(-1, 3); I4 = inv[n1+n2+n3:]
+    vi = np.concatenate([V1.ravel(), V2.ravel(), PV.ravel(), [e[k] for k in ek], V5.ravel()]); u, inv = np.unique(vi, return_inverse=True); Bu = X[u]; Du = DS[:, u]
+    n1, n2, n3 = V1.size, V2.size, PV.size; I1 = inv[:n1].reshape(-1, 3); I2 = inv[n1:n1+n2].reshape(-1, 2); I3 = inv[n1+n2:n1+n2+n3].reshape(-1, 3); I4 = inv[n1+n2+n3:n1+n2+n3+len(ek)]; I5 = inv[n1+n2+n3+len(ek):].reshape(-1, 3)
     def res(q, parts=False):
-        dw = q[:nw]; Y = Bu + np.tensordot(dw, Du, 1); a, b = q[nw:nw+6]*PS, q[nw+6:]*PS
+        dw = q[:nw]; Y = Bu + np.tensordot(dw, Du, 1); a, b, cq = q[nw:nw+6]*PS, q[nw+6:nw+12]*PS, q[nw+12:]*PS
+        P5 = (proj((Y[I5]*W5[..., None]).sum(1), cq)[0]-RQ)*wq[:, None]*K1
         P1 = (proj((Y[I1]*W1[..., None]).sum(1), a)[0]-RL)*wl[:, None]*K1
         P2 = (proj(Y[I2[:, 0]]*(1-t2[:, None])+Y[I2[:, 1]]*t2[:, None], b)[0]-tgt)*wt[:, None]*K2
         P3 = (proj((Y[I3]*PW[..., None]).sum(1), b)[0]-np.array(list(PROF.values())))*1.5
         P4 = (proj(Y[I4], b)[0]-np.array([EARP[k] for k in ek]))*.8
         yaw = Ro.from_rotvec(b[:3]).as_euler('zxy', degrees=True); fr = Ro.from_rotvec(a[:3]).as_euler('zxy', degrees=True)
-        pr = [(yaw[0]+YAW)*30, yaw[2]*10, fr[0]*10, fr[2]*10, (b[5]/a[5]-1)*3000, yaw[1]*10, fr[1]*10]
-        return np.concatenate([P1.ravel(), P2.ravel(), P3.ravel(), P4.ravel(), (w+dw)*REG, pr])
+        pr = [(yaw[0]+YAW)*30, yaw[2]*10, fr[0]*10, fr[2]*10, (b[5]/a[5]-1)*3000, yaw[1]*10, fr[1]*10, (cq[5]/a[5]-1)*1500]
+        return np.concatenate([P1.ravel(), P2.ravel(), P3.ravel(), P4.ravel(), P5.ravel(), (w+dw)*REG, pr])
     # Gauss-Newton: dao ham giai tich theo thong so hinh dang, sai phan theo may anh; IRLS chong diem ngoai lai
-    q = np.r_[np.zeros(nw), pf/PS, pl/PS]; lo = np.r_[LO-w, [-np.inf]*12]; hi = np.r_[HI-w, [np.inf]*12]
-    A1 = np.einsum('kpvc,pv->kpc', Du[:, I1], W1); A2 = Du[:, I2[:, 0]]*(1-t2[None, :, None])+Du[:, I2[:, 1]]*t2[None, :, None]; A3 = np.einsum('kpvc,pv->kpc', Du[:, I3], PW); A4 = Du[:, I4]
+    q = np.r_[np.zeros(nw), pf/PS, pl/PS, pq/PS]; lo = np.r_[LO-w, [-np.inf]*18]; hi = np.r_[HI-w, [np.inf]*18]
+    A1 = np.einsum('kpvc,pv->kpc', Du[:, I1], W1); A2 = Du[:, I2[:, 0]]*(1-t2[None, :, None])+Du[:, I2[:, 1]]*t2[None, :, None]; A3 = np.einsum('kpvc,pv->kpc', Du[:, I3], PW); A4 = Du[:, I4]; A5 = np.einsum('kpvc,pv->kpc', Du[:, I5], W5)
     def jac(q):
-        Y = Bu+np.tensordot(q[:nw], Du, 1); a, b = q[nw:nw+6]*PS, q[nw+6:]*PS; J = np.zeros((len(r), len(q))); o = 0
-        for Q, A, c, wgt in ((( Y[I1]*W1[..., None]).sum(1), A1, a, wl[:, None]*K1*np.ones(2)), (Y[I2[:, 0]]*(1-t2[:, None])+Y[I2[:, 1]]*t2[:, None], A2, b, wt[:, None]*K2), ((Y[I3]*PW[..., None]).sum(1), A3, b, np.full((len(I3), 2), 1.5)), (Y[I4], A4, b, np.full((len(I4), 2), .8))):
+        Y = Bu+np.tensordot(q[:nw], Du, 1); a, b, cq = q[nw:nw+6]*PS, q[nw+6:nw+12]*PS, q[nw+12:]*PS; J = np.zeros((len(r), len(q))); o = 0
+        for Q, A, c, wgt in ((( Y[I1]*W1[..., None]).sum(1), A1, a, wl[:, None]*K1*np.ones(2)), (Y[I2[:, 0]]*(1-t2[:, None])+Y[I2[:, 1]]*t2[:, None], A2, b, wt[:, None]*K2), ((Y[I3]*PW[..., None]).sum(1), A3, b, np.full((len(I3), 2), 1.5)), (Y[I4], A4, b, np.full((len(I4), 2), .8)), ((Y[I5]*W5[..., None]).sum(1), A5, cq, wq[:, None]*K1*np.ones(2))):
             R = Ro.from_rotvec(c[:3]).as_matrix(); Yc = (Q-C0) @ R.T; k = c[5]*DIST/(DIST+Yc[:, 1]); d = A @ R.T; dk = -k/(DIST+Yc[:, 1])*d[..., 1]
             Jx = (k*d[..., 0]+dk*Yc[:, 0])*wgt[:, 0]; Jy = -(k*d[..., 2]+dk*Yc[:, 2])*wgt[:, 1]; n = len(Q); J[o:o+2*n:2, :nw] = Jx.T; J[o+1:o+2*n:2, :nw] = Jy.T; o += 2*n
         J[o:o+nw, :nw] = np.diag(REG)
-        for j in range(nw, nw+12): e = q.copy(); e[j] += 1e-4; J[:, j] = (res(e)-r)/1e-4
+        for j in range(nw, nw+18): e = q.copy(); e[j] += 1e-4; J[:, j] = (res(e)-r)/1e-4
         return J
     for _ in range(int(os.environ.get('NFEV', 4))):
-        r = res(q); J = jac(q); nd = len(r)-nw-7; iw = np.ones(len(r)); iw[:nd] = 1/np.sqrt(1+(r[:nd]/12)**2); fix = np.zeros(len(q), bool)
+        r = res(q); J = jac(q); nd = len(r)-nw-8; iw = np.ones(len(r)); iw[:nd] = 1/np.sqrt(1+(r[:nd]/12)**2); fix = np.zeros(len(q), bool)
         if not free: fix[:nw] = True
         JT = J.T*iw; HH = JT @ J+np.eye(len(q))*1e-6; gg = -JT @ r; dq = np.zeros(len(q))
         for _k in range(6):
@@ -222,16 +232,17 @@ def solve(X, w, pf, pl, LF, free=True, reg=6., mask=None, Xb=None):
             if cost(res(qn)) < c0: q = qn; break
             al *= .5
         else: break
-    return np.clip(w+q[:nw], LO, HI), q[nw:nw+6]*PS, q[nw+6:]*PS
+    return np.clip(w+q[:nw], LO, HI), q[nw:nw+6]*PS, q[nw+6:nw+12]*PS, q[nw+12:]*PS
 K1 = .35; K2 = np.array([2.5, 1.2])
 PS = np.array([.05, .05, .05, 10, 10, 50.])
 def NOSEWIN(X, p):
     P = proj(X, p)[0]; nv = z['g_nose'] if 'g_nose' in z else np.abs(DS[[i for i, n in enumerate(names) if n.startswith('nose/')]]).max((0, 2)) > 5e-4; nv &= body; i = np.where(nv)[0]; t = P[i[P[i, 0].argmin()], 1]
     ch = np.where(z['g_chin'] if 'g_chin' in z else body & (np.abs(DS[names.index('chin/chin-prominent-incr')]).max(1) > 2e-3))[0]; return t-40, P[ch, 1].max()-3
-def measure(X, pf, pl, LF):
-    e = np.linalg.norm(LF-RL, axis=1); inn = np.setdiff1d(np.arange(478), OVAL); V2, t2, tgt, wt = FIXC; Q = proj(X[V2[:, 0]]*(1-t2[:, None])+X[V2[:, 1]]*t2[:, None], pl)[0]; c = cKDTree(RCD).query(Q)[0]; K = Q[:48:6]; rk = np.vstack([RK, [RM]])
+def measure(X, pf, pl, LF, LQ=None):
+    e = np.linalg.norm(LF-RL, axis=1); inn = np.setdiff1d(np.arange(478), OVAL); V2, t2, tgt, wt = FIXC; Q = proj(X[V2[:, 0]]*(1-t2[:, None])+X[V2[:, 1]]*t2[:, None], pl)[0][:len(wt)-SUB]; c = cKDTree(RCD).query(Q)[0]; K = Q[:48:6]; rk = np.vstack([RK, [RM]])
     jaw = [k for k in OVAL if k not in FOREH]
-    return dict(front_mean_pct=100*e[inn].mean()/IOD, front_p95_pct=100*np.percentile(e[inn], 95)/IOD, jaw_pct=100*e[jaw].mean()/IOD, profile_mean_pct=100*c.mean()/IOD, profile_max_pct=100*c.max()/IOD, keys_pct=(100*np.linalg.norm(K-rk[:len(K)], axis=1)/IOD).round(1).tolist())
+    eq = np.linalg.norm(LQ-RQ, axis=1); jq = [k for k in OVAL if k not in FOREH+[454]]
+    return dict(quarter_mean_pct=100*eq[inn].mean()/IOD, quarter_jaw_pct=100*eq[jq].mean()/IOD, front_mean_pct=100*e[inn].mean()/IOD, front_p95_pct=100*np.percentile(e[inn], 95)/IOD, jaw_pct=100*e[jaw].mean()/IOD, profile_mean_pct=100*c.mean()/IOD, profile_max_pct=100*c.max()/IOD, keys_pct=(100*np.linalg.norm(K-rk[:len(K)], axis=1)/IOD).round(1).tolist())
 if __name__ == '__main__':
     t0 = time.time(); w = np.zeros(nw); X = shape(w); pf, pl = initpose()
     print('thong so', nw, 'tam giac dau', len(TRI), 'moc vien anh', RK.round().tolist(), 'IOD', IOD)
@@ -240,13 +251,20 @@ if __name__ == '__main__':
     P = proj(X, pf)[0]; pf[3:5] += (RL[473]+RL[468])/2-(P[eL].mean(0)+P[eR].mean(0))/2
     C = contour(X, pl)[0]; nw_ = NOSEWIN(X, pl); K = seqkeys(C, *nw_); pl[3:5] += RK[0]-K[0]
     hist = []; NA, NB = int(os.environ.get('NA', 5)), int(os.environ.get('NB', 5))
+    pq = pf.copy(); pq[:3] = Ro.from_euler('z', -32, degrees=True).as_rotvec(); pq[3] -= 100
+    if os.environ.get('TEST'): pq = np.load(W+'/fit3.npz')['pq']
+    if os.environ.get('TEST'):                    # kiem tra mo hinh khop 2 anh tren goc chua tung thay: chi giai may anh
+        o = np.load(W+'/fit2view.npz'); X = o['X']; pf, pl = o['pf'], o['pl']; B = X; w = np.zeros(nw); FIXC = None
     for it in range(NA+NB+1):
-        im = render(X, pf, W+'/cur.png', res=627, spp=10); LF = lms(im)
-        if it < 2: w, pf, pl = solve(X, w, pf, pl, LF, free=False)
-        m = measure(X, pf, pl, LF); hist.append(m); print(it, round(time.time()-t0), {k: (round(float(v), 2) if not isinstance(v, list) else v) for k, v in m.items()}, flush=True)
-        if it == 1: np.savez(W+'/default.npz', X=X, pf=pf, pl=pl, LF=LF)
-        if it == NA: np.savez(W+'/fitA.npz', X=X, pf=pf, pl=pl, LF=LF); addfree(X, LF, pf); w = np.r_[w, np.zeros(nw-len(w))]; print('them co so mem', nw)
+        LF = lms(render(X, pf, W+'/cur.png', res=627, spp=8)); LQ = lms(render(X, pq, W+'/curq.png', res=627, spp=8))
+        if it < 3 or os.environ.get('TEST'): w, pf, pl, pq = solve(X, w, pf, pl, LF, free=False, pq=pq, LQ=LQ)
+        m = measure(X, pf, pl, LF, LQ); m = {k: (round(float(v), 2) if not isinstance(v, list) else v) for k, v in m.items()}; hist.append(m); print(it, round(time.time()-t0), m, flush=True)
+        if os.environ.get('TEST') and it == 5:
+            json.dump(m, open(OUT+'test_goc_moi.json', 'w')); np.savez(W+'/fit2q.npz', X=X, pf=pf, pl=pl, pq=pq, LF=LF, LQ=LQ); print('goc chech', Ro.from_rotvec(pq[:3]).as_euler('zxy', degrees=True)); sys.exit()
+        if it == 2: np.savez(W+'/default.npz', X=X, pf=pf, pl=pl, pq=pq, LF=LF, LQ=LQ)
+        if os.environ.get('TEST'): continue
+        if it == NA: addfree(X, LF, pf); w = np.r_[w, np.zeros(nw-len(w))]; print('them co so mem', nw)
         if it == NA+NB: break
-        w, pf, pl = solve(X, w, pf, pl, LF); X = shape(w)
-    np.savez(W+'/fitB.npz', X=X, w=w, pf=pf, pl=pl, LF=LF); yl = Ro.from_rotvec(pl[:3]).as_euler('zxy', degrees=True); print('goc anh nghieng', yl)
-    json.dump(dict(buoc=[{k: (round(float(v), 2) if not isinstance(v, list) else v) for k, v in m.items()} for m in hist], NA=NA, goc_nghieng_uoc_luong=round(float(-yl[0]), 1), thong_so={n: round(float(v), 3) for n, v in zip(names, w) if v > .02 and not n.startswith('free')}), open(OUT+'fit.json', 'w'), indent=1)
+        w, pf, pl, pq = solve(X, w, pf, pl, LF, pq=pq, LQ=LQ); X = shape(w)
+    np.savez(W+'/fit3.npz', X=X, w=w, pf=pf, pl=pl, pq=pq, LF=LF, LQ=LQ); print('goc', [Ro.from_rotvec(p[:3]).as_euler('zxy', degrees=True).round(1).tolist() for p in (pf, pl, pq)])
+    json.dump(dict(buoc=hist, NA=NA), open(OUT+'fit.json', 'w'), indent=1)

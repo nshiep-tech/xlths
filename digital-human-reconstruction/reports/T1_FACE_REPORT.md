@@ -31,4 +31,34 @@ Các phép đo này dùng chính hai ảnh đã khớp, nên không chứng minh
 
 ## Chạy lại
 
-Đặt biến `ICT`, `T1_WORK`, `FLM`, `SFACE`, `YUNET`, `FONT`, rồi chạy `base_ict.py $T1_WORK/ict.npz`, `RID=10 NA=8 NB=8 fit.py`, `report.py` trong `t1_face/`. `base.py` là nhánh MPFB2, chỉ cần khi chạy với `BASE=base`.
+Xem cuối tài liệu. Biến môi trường: `ICT`, `T1_WORK`, `FLM`, `SFACE`, `YUNET`, `FONT`. Tham số khớp: `RID=10 NA=8 NB=8`.
+
+---
+
+# T1b: khớp 3 ảnh, thêm da và tóc
+
+Các số và ảnh của phần T1 ở trên là lần chạy 2 ảnh, đã được thay bằng phần này. Tệp `report.py` của lần đó đã bỏ.
+
+## Lỗi đã sửa
+- Vùng "tai" trong `base_ict.py` trước đây trỏ nhầm vào mép vai, làm sai tai, gáy và cổ. Kết quả T1 (2 ảnh) có lỗi này.
+
+## Kiểm tra trên góc chưa từng thấy
+Mô hình 2 ảnh, giữ nguyên hình dạng, chỉ giải vị trí máy ảnh theo ảnh chếch mới: lệch mốc trung bình 1,6 đến 1,9%, viền hàm khoảng 4 đến 5%. Sau khi khớp cả 3 ảnh: 1,2% và 3,0% (ảnh chếch lúc này đã là dữ liệu khớp). Ảnh "45 độ" được ước lượng chỉ khoảng 22 đến 26 độ.
+
+## Điểm SFace (ngưỡng cùng người 0,363)
+
+| Cặp so sánh | Điểm |
+|---|---|
+| 3D trước ~ ảnh trước | 0,555 |
+| 3D chếch ~ ảnh chếch | 0,440 |
+| 3D chếch phải 40 độ (góc mới) ~ ảnh trước | 0,488 |
+| 3D chếch trái 55 độ (góc mới) ~ ảnh chếch | 0,393 |
+| Mốc: ảnh trước ~ ảnh chếch | 0,793 |
+
+Màu da lấy từ chính ba ảnh mẫu, nên điểm này đo cả màu lẫn khối và cao hơn nếu chỉ xét khối. Khoảng 31% texture mặt không có ảnh phủ, đã nội suy.
+
+## Còn lỗi
+Khoảng trống tóc ở thái dương, tóc phồng hai bên quá mức, búi tóc chưa có múi, lòng trắng mắt quá sáng, vệt nối trên má phải và cổ. Tóc là sợi cho Cycles, chưa phải hair cards cho web. Chưa ghép thân, chưa thử biểu cảm.
+
+## Chạy lại
+`base_ict.py`, `fit.py`, `skin.py`, `look.py front,quarter,left,-40,55 700 40`, `final.py`.

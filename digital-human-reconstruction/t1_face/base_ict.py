@@ -17,7 +17,9 @@ def main(out):
     near = lambda i, d: body & (np.linalg.norm(B-B[i], axis=1) < d)
     e = [r(21451, 23021), r(23021, 24591)]
     if B[e[0], 0].mean() < 0: e = e[::-1]
-    lat = np.abs(B[:, 0]) > np.abs(B[body, 0]).max()-.016
+    # vanh tai: phan nho ngang nhat cua DAU (bo vai), lay ben trai
+    hd = body & (B[:, 2] > -.075) & (B[:, 1] > -.03); tip = np.where(hd)[0][B[hd, 0].argmax()]; lat = hd & (np.linalg.norm((B-B[tip])*[1.6, 1, 1], axis=1) < .045) & (B[:, 0] > B[tip, 0]-.022)
+    print('tai', B[tip].round(3), 'cao', np.ptp(B[lat, 2]).round(3), 'rong', np.ptp(B[lat, 1]).round(3), lat.sum())
     np.savez(out, B=B, D=D.astype(np.float32), N=[f'id{i:03d}' for i in range(100)], F=F, **{'g_body': body, 'g_helper-l-eye': e[0], 'g_helper-r-eye': e[1], 'g_nose': near(4857, .022) , 'g_chin': near(966, .02), 'g_ears': body & lat & (B[:, 0] > 0)})
     print('lm', {k: B[i].round(3).tolist() for k, i in dict(chin8=966, nose=1401, n27=268, n33=2734, n8b=2199).items()})
 if __name__ == '__main__': main(sys.argv[1])
