@@ -62,3 +62,21 @@ Khoảng trống tóc ở thái dương, tóc phồng hai bên quá mức, búi 
 
 ## Chạy lại
 `base_ict.py`, `fit.py`, `skin.py`, `look.py front,quarter,left,-40,55 700 40`, `final.py`.
+
+---
+
+# T1c: lưới cho cả đầu và tóc, lấy màu trực tiếp từ ảnh
+
+Theo góp ý của anh Hiệp. `grid.py` dựng khối tóc từ bóng ảnh trước và nghiêng (lưới khoảng 58.000 đỉnh cả đầu), `grid_render.py` cho từng điểm lấy màu từ ảnh mẫu có góc gần nhất, `grid_check.py` chấm điểm. Bản tóc sợi T1b không dùng tiếp.
+
+| So sánh (SFace, ngưỡng 0,363) | Điểm |
+|---|---|
+| Giấu ảnh chếch khi lấy màu, dựng lại góc đó ~ ảnh chếch thật | 0,636 |
+| Góc mới trái 45 độ ~ ảnh chếch | 0,648 |
+| Góc mới phải 30 độ ~ ảnh trước | 0,597 |
+| Góc mới trái 12 độ ~ ảnh trước | 0,737 |
+| Mốc: ảnh trước ~ ảnh chếch | 0,793 |
+
+Lưu ý: ảnh chếch vẫn được dùng khi khớp hình khối, chỉ bị giấu ở bước lấy màu. Góc trùng ảnh mẫu gần như chiếu lại ảnh, nên không dùng làm bằng chứng.
+
+Giới hạn: má phải và tóc bên phải là ảnh trái lật gương; chưa có ảnh sau gáy và đỉnh đầu; ánh sáng dính sẵn trong ảnh; hai lọn tóc dài bị cắt cụt; còn viền trắng quanh tai và gáy; chưa ghép thân, chưa thử biểu cảm, chưa chạy trên web.
