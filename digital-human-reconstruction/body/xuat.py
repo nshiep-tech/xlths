@@ -26,7 +26,7 @@ def pull(im, m):
     return c
 SRC = {}
 for k in X0:
-    m = cv2.erode(MK[k].astype(np.uint8), np.ones((7, 7))).astype(np.float32); SRC[k] = pull(IMG[:, X0[k]:X0[k]+m.shape[1]].astype(np.float32), m)
+    m = cv2.erode(MK[k].astype(np.uint8), np.ones((5, 5))).astype(np.float32); SRC[k] = pull(IMG[:, X0[k]:X0[k]+m.shape[1]].astype(np.float32), m)
 def samp(k, p):
     x = dict(truoc=CX['truoc']+p[..., 0]/S, sau=CX['sau']-823-p[..., 0]/S, trai=SX-491+p[..., 1]/S)[k]; return cv2.remap(SRC[k], x.astype(np.float32), z2r(p[..., 2], k).astype(np.float32), cv2.INTER_CUBIC, borderMode=1)
 def subdiv(V, F, UV, W):
@@ -66,7 +66,7 @@ V, F, UV, W = subdiv(V, F, UV, W); T = tris(F); U = np.concatenate([UV[:, [0, 1,
 u0, u1 = U.reshape(-1, 2).min(0), U.reshape(-1, 2).max(0); TS = 2048; U = (U-u0)/(u1-u0)*.99+.005
 def bake():
     A = np.concatenate([V, N, hw[:, None], aw[:, None], fw[:, None]], 1).astype(np.float32); o, m = raster(np.stack([U[..., 0]*TS-.5, (1-U[..., 1])*TS-.5], -1), A[T], TS); p, n = o[..., :3], o[..., 3:6]; n = n/np.maximum(np.linalg.norm(n, axis=2), 1e-6)[..., None]; r = z2r(p[..., 2])
-    f, b = samp('truoc', p), samp('sau', p); wf = s01(.09, -.09, n[..., 1])[..., None]; c = f*wf+b*(1-wf)
+    f, b = samp('truoc', p), samp('sau', p); wd_ = .08+.22*s01(560, 640, r)*s01(1050, 1000, r); wf = s01(wd_, -wd_, n[..., 1])[..., None]; c = f*wf+b*(1-wf)
     q = p.copy(); sd = samp('trai', q); leg = (o[..., 7] < .2)*s01(715, 790, r)*s01(.7, .95, n[..., 0]*np.sign(p[..., 0])); c = c*(1-leg[..., None])+sd*leg[..., None]
     # ban tay: mau da phang + do bong theo phap tuyen (ngon tay trong anh khep, luoi xoe)
     sk = np.array([192, 203, 233.]); sh = (.93+.07*(n@np.array([.25, -.5, .75])))[..., None]; hc = (sk*(1-.10*o[..., 8:9]*np.array([1.3, 1.1, .1])))*sh; k = s01(.35, .8, o[..., 6])[..., None]; c = c*(1-k)+hc*k
