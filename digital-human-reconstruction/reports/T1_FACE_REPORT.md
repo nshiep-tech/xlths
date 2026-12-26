@@ -80,3 +80,11 @@ Theo góp ý của anh Hiệp. `grid.py` dựng khối tóc từ bóng ảnh tr�
 Lưu ý: ảnh chếch vẫn được dùng khi khớp hình khối, chỉ bị giấu ở bước lấy màu. Góc trùng ảnh mẫu gần như chiếu lại ảnh, nên không dùng làm bằng chứng.
 
 Giới hạn: má phải và tóc bên phải là ảnh trái lật gương; chưa có ảnh sau gáy và đỉnh đầu; ánh sáng dính sẵn trong ảnh; hai lọn tóc dài bị cắt cụt; còn viền trắng quanh tai và gáy; chưa ghép thân, chưa thử biểu cảm, chưa chạy trên web.
+
+---
+
+# T1d: GLB một lớp màu cố định và trang xem 3D
+
+`bake.py` gộp ba ảnh thành một bộ texture (hòa nhiều tầng), xuất `viewer_dau/dau.glb` (3,5 MB, 91.092 tam giác). `viewer_dau/index.html` là trang xem. Đã mở bằng Chromium ở khổ máy tính và 390 px; ảnh các góc ở `out/web_cac_goc.png`. Chưa thử trên iPhone thật.
+
+Còn lỗi: phía sau đầu và mặt sau búi tóc là vân tóc soi gương, chưa có ảnh thật; búi tóc là khối bầu dục; tóc mai tách nhẹ khi nhìn nghiêng; khe hở nhỏ ở mép trán phía xa; dây chuyền in trên da; ánh sáng dính sẵn trong ảnh. Chưa có biểu cảm, chưa ghép thân.

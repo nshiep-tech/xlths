@@ -38,7 +38,7 @@ def polar(v, cut=None):
     return el, gaussian_filter1d(R, 3, mode='wrap')/k
 def shell(nu=200, nv=140):
     ef, Rf = polar('front'); es, Rl = polar('left', (948, 600)); f = lambda a: np.interp(a, ef, Rf); g_ = lambda a: np.interp(a, es, Rl)
-    th = np.linspace(-np.pi, np.pi, nu, endpoint=False); el = np.linspace(-.75, np.pi/2-.002, nv); T_, E_ = np.meshgrid(th, el); ct, st = np.cos(T_), np.sin(T_)
+    th = np.linspace(-np.pi, np.pi, nu, endpoint=False); el = np.linspace(-1.05, np.pi/2-.002, nv); T_, E_ = np.meshgrid(th, el); ct, st = np.cos(T_), np.sin(T_)
     side = (f(E_)+f(np.pi-E_))/2; fr = g_(np.pi-np.clip(E_, .35, 9)); bk = g_(E_); dep = np.where(st < 0, fr, bk)        # y<0: phia mat
     r = 1/np.sqrt(ct**2/side**2+st**2/dep**2)
     # ep luoi toc sat da o phia mat de khong lech goc nhin

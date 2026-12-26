@@ -7,14 +7,15 @@ V, T, L_, Nn = build(); isS = L_[T[:, 0]] > .5; TS, TK = T[isS], T[~isS]
 def warp(v):
     src, dst = (q['LF'], RL) if v == 'front' else (q['LQ'], RQ); k = [i for i in range(468) if i not in FOREH]; rb = RBFInterpolator(src[k], (dst-src)[k], neighbors=60, smoothing=30, kernel='thin_plate_spline')
     g = np.stack(np.meshgrid(np.linspace(0, SZ, 100), np.linspace(0, SZ, 100)), -1).reshape(-1, 2); r_ = np.min(np.linalg.norm(g[:, None]-src[k][None], axis=2), 1); o = rb(g)*np.exp(-(np.maximum(r_-20, 0)/60)**2)[:, None]; return cv2.resize(o.clip(-25, 25).reshape(100, 100, 2).astype(np.float32), (1254, 1254))
+raw = {}
 def soft(v):
     """do dam toc 0..1 theo tung diem anh"""
-    L = cv2.cvtColor(ref[v], cv2.COLOR_BGR2LAB)[..., 0].astype(np.float32); core = cv2.dilate(hairmask(v), np.ones((25, 25))); a = np.clip((165-L)/75, 0, 1)*core
-    if v == 'left': e = np.zeros_like(L); cv2.ellipse(e, (678, 552), (62, 98), 15, 0, 360, 1, -1); a *= 1-e
+    L = cv2.cvtColor(ref[v], cv2.COLOR_BGR2LAB)[..., 0].astype(np.float32); core = cv2.dilate(hairmask(v), np.ones((25, 25))); a = np.clip((165-L)/75, 0, 1)*core; ex = np.ones_like(a); raw[v] = (a, ex)
+    if v == 'left': e = np.zeros_like(L); cv2.ellipse(e, (678, 552), (62, 98), 15, 0, 360, 1, -1); ex *= 1-e
     else:
         lm = RL if v == 'front' else RQ
-        for g in (EYEI[:16], EYEI[16:], BROW[0][2:8], BROW[1][2:8]): t = np.zeros_like(L); cv2.fillConvexPoly(t, cv2.convexHull(lm[g].astype(np.int32)), 1); a *= 1-cv2.GaussianBlur(cv2.dilate(t, np.ones((17, 17))), (0, 0), 3)
-    return a.astype(np.float32)
+        for g in (EYEI[:16], EYEI[16:], BROW[0], BROW[1]): t = np.zeros_like(L); cv2.fillConvexPoly(t, cv2.convexHull(lm[g].astype(np.int32)), 1); ex *= 1-cv2.GaussianBlur(cv2.dilate(t, np.ones((31, 31))), (0, 0), 3)
+    return (a*ex).astype(np.float32)
 def clean(v):
     im = ref[v].copy(); m = np.zeros(im.shape[:2], np.uint8); cv2.circle(m, dict(quarter=(664, 607), left=(381, 604), front=(776, 596))[v], 7, 1, -1); return cv2.inpaint(im, m, 5, cv2.INPAINT_TELEA).astype(np.float32)
 SRC = []
