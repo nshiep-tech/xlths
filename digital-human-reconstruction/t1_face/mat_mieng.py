@@ -22,7 +22,7 @@ def vong(F, n):
         v = np.where(l == i)[0]
         if len(v) < 150: o.append((B[v, 0].mean(), dijkstra(A, False, v, unweighted=True, min_only=True)))
     m = {}; [m.__setitem__('mieng' if abs(x) < .01 else 'trai' if x > 0 else 'phai', d) for x, d in o]; return m
-LUI, RONG = .0110, .0170                                                    # vung duoi mat: lui sau toi da, ban kinh (m), do tu anh nghieng
+LUI, RONG = .0030, .0170                                                    # vung duoi mat: lui sau toi da, ban kinh (m), do tu anh nghieng
 def lui_duoi_mat(X, e):
     """hoc mat phia ngoai va dau thai duong lui sau: luoi goc phang hon anh nghieng"""
     c = (X[e].max(0)+X[e].min(0))/2; g = np.array([c[0]+np.sign(c[0])*.0175, c[2]]); r = np.hypot(X[:, 0]-g[0], (X[:, 2]-g[1])*.85); O = X.copy(); O[:, 1] += LUI*np.exp(-(r/RONG)**2)*(X[:, 1] < -.02); O[e] = X[e]; return O
@@ -41,13 +41,15 @@ def mat(X, d, e, g, proj, p):
     D = Q-Y[r]; dd, ii = cKDTree(Y[r]).query(Y[near], 6); w = 1/(dd+3e-4)**2; w /= w.sum(1)[:, None]; dv = (D[ii]*w[..., None]).sum(1); Z = Y[near]+dv*np.exp(-(np.maximum(dd[:, 0]-.001, 0)/(.0055+.0045*ss(.002, .014, (Y[near][:, 0]-c[0])*np.sign(c[0]))))**2)[:, None]; dn = d[near]
     ins = dn < 2; Z[ins] = Y[near][ins]+dv[ins]; Z[ins, 1] += .0012*(2-dn[ins])                             # mep trong: giau sau mat cau
     a = ss(11.5, 7, dn)[:, None]; O[near] = X[near]*(1-a)+Z*a; print('mi mat: doi mm tb/max', (np.linalg.norm(D, axis=1).mean()*1e3).round(2), (np.linalg.norm(D, axis=1).max()*1e3).round(2)); return O
-def moi(X, d):
+TREN, DUOI = [78, 191, 80, 81, 82, 13, 312, 311, 310, 415, 308], [78, 95, 88, 178, 87, 14, 317, 402, 318, 324, 308]
+def moi(X, d, proj, p):
+    """hai moi gap nhau dung tai duong khep moi trong anh truoc"""
     J = np.load(os.environ['T1_WORK']+'/bieu_cam.npz')['jawOpen'].astype(float)/1e3; ha = np.linalg.norm(J, axis=1); k = np.where(d <= 9)[0]; duoi = np.zeros(len(X), bool); duoi[k] = ha[k] > ha[k].max()*.5; O = X.copy(); g = np.linspace(-.0225, .0225, 46); zu, zl, yy = [], [], []
     for x in g: q = k[np.abs(X[k, 0]-x) < .0014]; u, l = q[~duoi[q]], q[duoi[q]]; zu.append(X[u, 2].min() if len(u) else np.nan); zl.append(X[l, 2].max() if len(l) else np.nan)
-    zu, zl = np.array(zu), np.array(zl); ho = zu-zl; ok = ~np.isnan(ho); print('khe moi mm (- la da chong)', (ho[ok][::5]*1e3).round(2)); ho = np.interp(g, g[ok], np.maximum(ho[ok], -.0002)); zm = np.interp(g, g[ok], ((zu+zl)/2)[ok]); s = np.interp(np.abs(g), [0, .017, .0225], [1, 1, .4])
-    v = np.where((np.abs(X[:, 0]) < .026) & (np.abs(X[:, 2]-np.interp(X[:, 0], g, zm)) < .02) & (d < 30))[0]; duoi[v] = ha[v] > .5*ha[k].max(); w = np.exp(-((X[v, 2]-np.interp(X[v, 0], g, zm))/.0055)**2)*ss(.026, .0205, np.abs(X[v, 0])); m = (np.interp(X[v, 0], g, ho*s)+.0009)/2; O[v, 2] += np.where(duoi[v], m, -m)*w; return O
+    zu, zl = np.array(zu), np.array(zl); ho = zu-zl; ok = ~np.isnan(ho); print('khe moi mm (- la da chong)', (ho[ok][::5]*1e3).round(2)); ho = np.interp(g, g[ok], np.maximum(ho[ok], -.0002)); zm = np.interp(g, g[ok], ((zu+zl)/2)[ok]); s = np.interp(np.abs(g), [0, .019, .0225], [1, 1, .4]); P = (RL[TREN]+RL[DUOI])/2; K = len_anh(proj, p, P, np.interp(P[:, 0], P[[0, 5, 10], 0], [-.094, X[k, 1].min()+.004, -.094])); j = np.argsort(K[:, 0]); zt = np.interp(g, K[j, 0], K[j, 2]); print('duong khep moi: anh - luoi mm', ((zt-zm)[::5]*1e3).round(2)); nang = (zt-zm)*np.interp(np.abs(g), [0, .021, .0225], [1, 1, .6])
+    v = np.where((np.abs(X[:, 0]) < .026) & (np.abs(X[:, 2]-np.interp(X[:, 0], g, zm)) < .02) & (d < 30))[0]; duoi[v] = ha[v] > .5*ha[k].max(); w = np.exp(-((X[v, 2]-np.interp(X[v, 0], g, zm))/.0055)**2)*ss(.026, .0205, np.abs(X[v, 0])); m = (np.interp(X[v, 0], g, ho*s)+.0009)/2; O[v, 2] += np.where(duoi[v], m, -m)*w; r2 = (X[v, 2]-np.interp(X[v, 0], g, zm))/.0085; O[v, 2] += np.interp(X[v, 0], g, nang)*np.exp(-r2**2)*ss(.028, .0215, np.abs(X[v, 0])); return O
 def sua(X, F, eL, eR, proj, p):
-    r = vong(F, len(X)); X = lui_duoi_mat(lui_duoi_mat(X, eL), eR); X = mat(X, r['trai'], eL, EYEI[16:], proj, p); X = mat(X, r['phai'], eR, EYEI[:16], proj, p); return moi(X, r['mieng'])
+    r = vong(F, len(X)); X = lui_duoi_mat(lui_duoi_mat(X, eL), eR); X = mat(X, r['trai'], eL, EYEI[16:], proj, p); X = mat(X, r['phai'], eR, EYEI[:16], proj, p); return moi(X, r['mieng'], proj, p)
 def toi(X, F, q):
     """do kin (0 kin, 1 thoang) cua cac dinh q: ban tia nua cau vao luoi mat F"""
     T = np.vstack([F[:, [0, 1, 2]], F[:, [0, 2, 3]]]); c = X[q].mean(0); T = T[np.linalg.norm(X[T].mean(1)-c, axis=1) < .035]; from numba import njit, prange

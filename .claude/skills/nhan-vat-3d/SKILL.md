@@ -65,6 +65,10 @@ Trục: Python x = trái nhân vật, y < 0 là phía trước, z lên. GLB: y l
 | Hai lớp da chồng ở cổ | Dịch cả vùng nối đầu với thân | `grid.py` tắt dần phép dịch trước chỗ nối |
 | Lòng bàn tay nâu | Nhân hai lớp bóng | Giảm bóng trong `xuat.py` |
 | Mắt méo khi nhìn nghiêng | Khoé ngoài mắt nằm quá gần mặt phẳng trước (3 mm, ảnh nghiêng đo được 14,5 mm) | `mat_mieng.py`: cầu mắt gần tròn, lùi khoé ngoài và thái dương (`LUI`, `RONG`) |
+| Mặt bẹt, vuông như hộp khi nhìn chếch | Ba ảnh không cho biết độ sâu gò má; mặt cắt ngang gần thẳng rồi gập ở x = 60 mm | `khoi_mat.cong_ma`: lấy độ cong ngang của khuôn trung bình ICT, giữ bề rộng. Vẽ mặt cắt ngang để kiểm, đừng chỉ nhìn chính diện |
+| Bầu mí xám nhoè, nếp mí đứt | Xoá lông mi in bằng phép đóng hình thái làm nhoè cả nếp | `long_mi.xoa_in`: trải da sạch, vẽ lại nếp theo toạ độ đọc từ ảnh (`NEP`), kẻ mí mảnh, 44 sợi mi dài ngắn khác nhau |
+| Vệt nhợt ở viền môi trong | Đường khép môi của khối thấp hơn trong ảnh tới 2 mm ở hai bên | `mat_mieng.moi`: khép đúng đường giữa mốc môi trong ảnh |
+| Vệt đen trên má | Lớp màu hiệu chỉnh tính trên khối cũ | Đổi khối mặt thì phải chạy lại `goi_du_lieu.py` + `chinh.py` |
 | Lỗ mũi thành mảng phẳng | Bóng lỗ mũi in trong ảnh lệch với lỗ thật | `lo_mui`: xoá bóng in, tô tối theo độ kín của khối |
 | Răng, vạch tối in trên môi khi há miệng | Khe môi trong ảnh bị chiếu lên môi | `vet_moi`: lấy vân môi thật phản chiếu qua mép |
 | Tóc xoắn, bay ngược khi đi, chạy | Lực lò xo yếu so với quán tính, clip có giật nhỏ giữa khung hình | `toc.js`: khung tham chiếu bám đầu có trễ, tăng cản, giới hạn góc từng đốt (`VRMSpringBoneLimitCone`) |

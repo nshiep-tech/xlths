@@ -1,5 +1,6 @@
 """Gop 3 anh thanh MOT lop mau co dinh tren luoi (hoa nhieu tang), xuat GLB co san anh sang (unlit)."""
 from grid_render import *
+import khoi_mat
 import json, struct, mep_toc, mat_mieng, long_mi
 s01 = lambda a, b, x: (lambda t: t*t*(3-2*t))(np.clip((x-a)/(b-a), 0, 1))
 def pull(im, m, n=10):
@@ -178,9 +179,9 @@ def main():
     sk = {}; sk0 = {}
     for nme, bk, S in (('mat', 0, 2048), ('gay', 1, 1024)):
         f = FM == bk; T_, U = tri(FV[f]), VT[tri(FT[f])]-[bk, 0]; o, al, pos, m = bake(U, T_, S, False); sk0[nme] = (tran(o, pos, m) if nme == 'mat' else o, pos, m); uu = U.reshape(-1, 2); px = np.stack([uu[:, 0]*S-.5, (1-uu[:, 1])*S-.5], 1); co = np.full((len(V), 3), np.nan); co[T_.ravel()] = remap(cv2.GaussianBlur(o.astype(np.float32), (0, 0), S/300), px[:, 0], px[:, 1]); sk[nme] = (o, pos, m, T_, U, px, co, S)
-    deuda(sk0); FQ = FV[~FM]; vm = np.unique(FQ); vm = vm[(np.abs(X[vm, 0]) < .020) & (X[vm, 1] < -.085) & (np.abs(X[vm, 2]+.002) < .020)]; ao = np.ones(len(V)); ao[vm] = mat_mieng.toi(X, FQ, vm); ha_ = np.linalg.norm(np.load(W+'/bieu_cam.npz')['jawOpen'].astype(float), axis=1); al_ = np.zeros(len(V)); al_[:len(X)] = ha_ > ha_[np.abs(X[:, 2]+.047) < .02].max()*.5; ao = mat_mieng.min_luoi(ao, FQ, 6); o, pos, m = sk0['mat']; _, _, _, T_, U, px, _, S = sk['mat']; kin = zbuf(U.reshape(-1, 2)*[S, -S]+[0, S], np.zeros(len(px)), np.arange(len(px)).reshape(-1, 3), ao[T_.ravel()][:, None], S)[1][..., 0]; kin = np.where(m, kin, 1).astype(np.float32); dm = zbuf(U.reshape(-1, 2)*[S, -S]+[0, S], np.zeros(len(px)), np.arange(len(px)).reshape(-1, 3), al_[T_.ravel()][:, None], S)[1][..., 0]; np.save(W+'/kin.npy', kin)
+    deuda(sk0); FQ = FV[~FM]; vm = np.unique(FQ); vm = vm[(np.abs(X[vm, 0]) < .020) & (X[vm, 1] < -.085) & (np.abs(X[vm, 2]+.002) < .020)]; ao = np.ones(len(V)); ao[vm] = mat_mieng.toi(X, FQ, vm); ha_ = np.linalg.norm(np.load(W+'/bieu_cam.npz')['jawOpen'].astype(float), axis=1); al_ = np.zeros(len(V)); al_[:len(X)] = ha_ > ha_[np.abs(X[:, 2]+.047) < .02].max()*.5; sau_ = mat_mieng.min_luoi(khoi_mat.sau_mui(X, FQ, ao), FQ, 1); ao = mat_mieng.min_luoi(ao, FQ, 6); o, pos, m = sk0['mat']; _, _, _, T_, U, px, _, S = sk['mat']; kin = zbuf(U.reshape(-1, 2)*[S, -S]+[0, S], np.zeros(len(px)), np.arange(len(px)).reshape(-1, 3), ao[T_.ravel()][:, None], S)[1][..., 0]; kin = np.where(m, kin, 1).astype(np.float32); dm = zbuf(U.reshape(-1, 2)*[S, -S]+[0, S], np.zeros(len(px)), np.arange(len(px)).reshape(-1, 3), al_[T_.ravel()][:, None], S)[1][..., 0]; sau_ = zbuf(U.reshape(-1, 2)*[S, -S]+[0, S], np.zeros(len(px)), np.arange(len(px)).reshape(-1, 3), sau_[T_.ravel()][:, None], S)[1][..., 0]
     if CHINH: [sk0.__setitem__(n, (mau_chinh(n, *sk0[n]), *sk0[n][1:])) for n in sk0]
-    o = long_mi.xoa_in(sk0['mat'][0], pos, m, X, FQ, proj, PO['front']); o = mep_toc.vet_moi(o, pos, m, dm, proj, PO['front'], RL, ref['front']); sk0['mat'] = (mep_toc.lo_mui(o, m, kin, pos), pos, m)
+    o = long_mi.xoa_in(sk0['mat'][0], pos, m, X, FQ, proj, PO['front']); o = mep_toc.vet_moi(o, pos, m, dm, proj, PO['front'], RL, ref['front']); sk0['mat'] = (mep_toc.lo_mui(o, m, kin, pos, sau_), pos, m)
     for nme in sk: o = sk0[nme][0]; _, pos, m, T_, U, px, _, S = sk[nme]; co = np.full((len(V), 3), np.nan); co[T_.ravel()] = remap(cv2.GaussianBlur(o.astype(np.float32), (0, 0), S/300), px[:, 0], px[:, 1]); sk[nme] = (o, pos, m, T_, U, px, co, S)
     for nme, other, sh in (('mat', 'gay', .7), ('gay', 'mat', .3)):
         o, pos, m, T_, U, px, co, S = sk[nme]; vv = T_.ravel(); df = (sk[other][6]-co)[vv]*sh; j = ~np.isnan(df[:, 0]) & (ee_(V[vv]) > 1.35) & ((V[vv, 1] > -.045) | (V[vv, 2] < -.06)); D0, M0 = np.zeros((S, S, 3), np.float32), np.zeros((S, S), np.float32); 

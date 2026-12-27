@@ -8,4 +8,6 @@ Thứ tự: `goi_du_lieu.py` gom lưới, góc máy ảnh, ảnh, mặt nạ da 
 
 Mắt, môi, mũi giữ màu lấy thẳng từ ảnh trước: thay cả vùng này làm giảm điểm nhận dạng. Đo bằng `kiem/giong.py` (trung bình 25 biến thể, sai số khoảng 0,03).
 
-Kết quả đang dùng: lượt Kaggle 2026-12-27, 24 bộ thông số, chọn bộ có điểm thấp nhất (28,5). `deu_ma()` trong `bake.py` làm đều sáng tối hai má sau đó, vì ảnh mẫu để lại một dải xám.
+Kết quả đang dùng: chạy lại trên máy ảo CPU (41 giây, `TOI_MM=2.5 IT=200 CFG=1`) sau khi sửa độ cong mặt; dựng `bake.py` với `KHONG_CHINH=1` trước khi gom dữ liệu. Lệch màu trước / sau: 11,9 / 10,3 (trước), 14,3 / 8,5 (chếch), 19,7 / 10,1 (nghiêng).
+
+Kết quả cũ, không còn dùng: lượt Kaggle 2026-12-27, 24 bộ thông số, chọn bộ có điểm thấp nhất (28,5). `deu_ma()` trong `bake.py` làm đều sáng tối hai má sau đó, vì ảnh mẫu để lại một dải xám.
