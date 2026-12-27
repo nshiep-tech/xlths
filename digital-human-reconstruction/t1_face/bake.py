@@ -100,6 +100,12 @@ def deuda(sk0):
     rn = np.random.default_rng(3)
     for n, (o, pos, m) in sk0.items():
         u, v, ph = ix[n]; c = remap(lo.astype(np.float32), u, v, 1, 0, cv2.BORDER_REPLICATE); sh = m.shape; nz = cv2.GaussianBlur(rn.normal(size=sh).astype(np.float32), (0, 0), 1.3)*4.; c = c+nz[m][:, None]; k = np.zeros(sh, np.float32); k[m] = keep[n]; k = k[m][:, None]; o = o.astype(np.float32).copy(); o[m] = o[m]*k+c*(1-k); sk0[n] = (pull(o, cv2.erode(m.astype(np.float32), np.ones((3, 3)))), pos, m)
+def deu_ma(t, m, luc=.75):
+    """hai ma: sang toi rong con sot lai tu ba anh (dai xam giua ma va ham) keo ve muc chung cua ma, giu nguyen van da nho"""
+    q = t.shape[0]/800.; w = np.zeros(t.shape[:2], np.float32)
+    for f in (lambda x: x, lambda x: 800-x): cv2.fillPoly(w, [np.array([[f(x)*q, y*q] for x, y in ((505, 262), (560, 262), (690, 262), (715, 400), (690, 540), (600, 575), (515, 545), (512, 400), (500, 330))], np.int32)], 1)
+    w *= m; tb = lambda s: cv2.GaussianBlur(t*w[..., None], (0, 0), s*q)/np.maximum(cv2.GaussianBlur(w, (0, 0), s*q), 1e-3)[..., None]
+    return t+(tb(75)-tb(11))*(cv2.GaussianBlur(cv2.erode(w, np.ones((int(24*q),)*2)), (0, 0), 9*q)*luc)[..., None]
 def mau_chinh(n, o, pos, m):
     """lop mau da do PyTorch giai tu ca ba anh; vung mat, moi, lo mui giu ban lay thang tu anh truoc (can lai mau nen)"""
     t = cv2.imread(f'{CHINH}/tex_{n}.jpg').astype(np.float32); t = cv2.resize(t, o.shape[1::-1], interpolation=cv2.INTER_CUBIC); o = o.astype(np.float32)
@@ -110,6 +116,7 @@ def mau_chinh(n, o, pos, m):
     for ix, d in ((BROW[0], 31), (BROW[1], 31), (np.array([98, 327, 2, 129, 358, 168]), 31), (np.array([61, 291, 0, 17]), 41)): h = np.zeros_like(g); cv2.fillConvexPoly(h, cv2.convexHull(RL[ix].astype(np.int32)), 1); net |= cv2.dilate(h, np.ones((d, d)))
     cv2.circle(net, (776, 596), 16, 1, -1); net = np.maximum(remap(net.astype(np.float32), Q[:, 0], Q[:, 1])*(pos[..., 1].ravel() < 0), np.hypot((Pe[:, 0]-680)/72, (Pe[:, 1]-556)/108) < 1.15).reshape(m.shape); c = cv2.morphologyEx(t, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (31, 31))); w = cv2.GaussianBlur((s01(2.5, 6, cv2.GaussianBlur(c-t, (0, 0), 1).mean(2))*(1-net)*m).astype(np.float32), (0, 0), 1.5)[..., None]; t = t*(1-w)+cv2.GaussianBlur(c, (0, 0), 4)*w
     g = cv2.GaussianBlur(g.astype(np.float32), (0, 0), 10); k = remap(g, Q[:, 0], Q[:, 1]).reshape(m.shape)*(pos[..., 1] < -.02)*m; b = lambda i: cv2.GaussianBlur(i*w[..., None], (0, 0), 30)/np.maximum(cv2.GaussianBlur(w, (0, 0), 30), 1e-3)[..., None]; w = (m*((k > .02) & (k < .6))).astype(np.float32); r = np.clip(b(t)/np.maximum(b(o), 1), .8, 1.25); r = np.where(cv2.GaussianBlur(w, (0, 0), 30)[..., None] > .01, r, 1)
+    t = deu_ma(t, m)
     return pull(t*(1-k[..., None])+o*r*k[..., None], cv2.erode(m.astype(np.float32), np.ones((3, 3))))
 def soi():
     """lon toc ru truoc mat: tung soi ong manh theo duong ve tu anh truoc (toa do anh thu 700 px)"""
