@@ -1,0 +1,9 @@
+# Chỉnh đầu nhân vật cho khớp ảnh mẫu (PyTorch)
+
+Thứ tự: `goi_du_lieu.py` gom lưới, góc máy ảnh, ảnh, mặt nạ da -> `chinh.py` giải -> `ket_qua/` -> `t1_face/grid.py` và `bake.py` tự lấy dùng (tắt bằng `KHONG_CHINH=1`).
+
+`chinh.py` chỉnh cùng lúc góc máy ảnh, khối mặt, ánh sáng từng ảnh; sau đó ghép màu ba ảnh theo độ dốc màu (Poisson). 10% ô ảnh giữ lại để chấm điểm. Mỗi nút dịch tối đa 7 mm, có phạt giãn da. Không có khoá này thì chạy lâu làm cằm bị kéo tới 28 mm dù điểm vẫn đẹp.
+
+`dong_goi.py` gói thành notebook Kaggle. Notebook 4,3 MB bị Kaggle trả lỗi 400, bản 0,87 MB thì nhận, nên ảnh mẫu được tải từ kho này.
+
+Mắt, môi, mũi giữ màu lấy thẳng từ ảnh trước: thay cả vùng này làm giảm điểm nhận dạng. Đo bằng `kiem/giong.py` (trung bình 25 biến thể, sai số khoảng 0,03).

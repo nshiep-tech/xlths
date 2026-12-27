@@ -39,6 +39,10 @@ def fixear(X):
     a = np.array([(240, 198), (340, 255), (382, 340), (355, 430), (270, 500), (160, 552), (85, 515), (140, 432), (165, 370), (185, 215), (282, 380), (225, 235)], float); b = np.array([(345, 126), (420, 180), (442, 260), (410, 360), (320, 455), (240, 499), (193, 462), (215, 385), (238, 318), (275, 155), (358, 300), (330, 168)], float)
     t = np.linspace(0, 2*np.pi, 16, endpoint=False); ring = np.c_[260+270*np.cos(t), 350+300*np.sin(t)]; rb = RBFInterpolator(np.vstack([a, ring]), np.vstack([b-a, ring*0]), kernel='thin_plate_spline', smoothing=2); sg = np.where(X[:, 0] < 0, -1., 1.); P = proj(X*np.c_[sg, sg*0+1, sg*0+1], PO['left'])[0]; p = (P-[520, 400])*2; r = np.hypot((p[:, 0]-260)/270, (p[:, 1]-350)/300); s = (r < 1) & (np.abs(X[:, 0]) > .045); d = np.zeros_like(p); d[s] = rb(p[s])/2/PO['left'][5]; O = X.copy(); O[:, 1] += d[:, 0]; O[:, 2] -= d[:, 1]; return O
 X = fixear(fixneck(X)); import mat_mieng; from skin import FM; X = mat_mieng.sua(X, FV[~FM], eL, eR, proj, PO['front']); X0_ = X
+CHINH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../chinh_anh/ket_qua')  # ket qua chinh bang PyTorch (chinh_anh/chinh.py)
+CHINH = os.environ.get('CHINH', CHINH); CHINH = None if os.environ.get('KHONG_CHINH') or not os.path.exists(CHINH+'/chinh.npz') else CHINH
+if CHINH: _c = np.load(CHINH+'/chinh.npz'); _t = np.clip((X[:, 2]-(-0.0991+.006))/.034, 0, 1); X = X+_c['dX']*(_t*_t*(3-2*_t))[:, None];      # quanh cho noi co voi than (-0.0991) giu nguyen de hai lop da khong chong nhau
+if CHINH: [PO.__setitem__(v, _c['po_'+v].astype(float)) for v in PO]
 zpx = lambda y: C1[2]-(y-proj(C1[None], PO['left'])[0][0, 1])/PO['left'][5]
 def polar(v, cut=None):
     """ban kinh bong theo goc nang (met), trong mat phang anh"""

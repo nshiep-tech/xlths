@@ -28,6 +28,9 @@ Khi chưa sửa gì, `~/.nhan-vat/b/sk.glb` phải giống hệt `viewer_nguoi/n
 |---|---|
 | Đầu, tóc, biểu cảm | `t1_face/` -> `viewer_dau/dau.glb` (`DAU=1 bash cong_cu/dung_lai.sh`) |
 | Mí mắt, môi khớp mốc ảnh; chân tóc, lỗ mũi | `t1_face/mat_mieng.py`, `t1_face/mep_toc.py` |
+| Chỉnh khối, màu da theo ảnh bằng PyTorch, Kaggle | `chinh_anh/` (đọc README ở đó) |
+| Lông mi 3D | `t1_face/long_mi.py` |
+| Đo giống khuôn mặt, ổn định | `kiem/giong.py` |
 | Chụp cận cảnh đầu, thân | `cong_cu/can_dau.js` (`LOAI=than` cho thân) |
 | Thân theo bóng ảnh | `body/nen.py`, `body/than.py` |
 | Bàn tay theo mốc khớp ngón | `body/ban_tay.py` |
@@ -56,6 +59,9 @@ Trục: Python x = trái nhân vật, y < 0 là phía trước, z lên. GLB: y l
 | Vệt sáng giữa hai môi | Môi hở khoảng 1 mm, lộ răng | Khép môi trên và dưới theo đường giữa |
 | Chân tóc rách, trán như đội mũ | Mép lấy thẳng từ độ tối ảnh | Làm mượt mép, tô da mờ dần theo chiều sợi. Gắn thẻ sợi ngắn trông như lông mi giả, đã bỏ |
 | Cạp quần, gấu áo răng cưa | Ranh vải theo điểm ảnh | `mep_vai`: đường cong mượt quanh eo |
+| Vệt tối dưới hàm, ranh da ở má | Chỗ lấy từ ảnh, chỗ tô bù, sáng tối khác nhau | Ghép màu theo Poisson (`chinh_anh/`) |
+| Lông mi in bẹt khi nhìn từ trên | Lông mi nằm trong màu da mí | Làm nhạt phần in, thêm sợi 3D đi theo mí |
+| Hai lớp da chồng ở cổ | Dịch cả vùng nối đầu với thân | `grid.py` tắt dần phép dịch trước chỗ nối |
 | Lòng bàn tay nâu | Nhân hai lớp bóng | Giảm bóng trong `xuat.py` |
 | Loang da, cổ lệch màu | Bóng đổ in trong ảnh, mỗi ảnh một tông | Cân tông theo từng lớp da, áo, quần |
 
