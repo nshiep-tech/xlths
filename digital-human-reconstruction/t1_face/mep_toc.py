@@ -25,6 +25,6 @@ def mep(a, pos, m, C1):
 def toi_da(o, pos, m, D, C1, B, ee):
     """da duoi toc va sat chan toc: toi dan theo tung soi, khong con ranh da sang / toc den. D: diem day tren mang toc"""
     p = pos[m]; d = cKDTree(D).query(p, workers=-1, distance_upper_bound=.02)[0]; d = np.minimum(d, 1); th, _ = cuc(p, C1, B); ph = goc(p); L = .0052+.0022*nhieu(th, 90, 3)+.0022*nhieu(th, 420, 4)+.0016*nhieu(th, 1500, 5); L = L.clip(.0028, .0125)*np.where(ph > 100, 1.45, 1); k = s01(L+.002, .0022, d)*s01(.86, 1.02, ee(p))*.93*np.where(ph < 40, .85, 1); q = o[m]; o = o.copy(); o[m] = q*(1-k[:, None])+np.array([27, 24, 30])*k[:, None]; return o
-def lo_mui(o, m, kin, sau=(48, 48, 92)):
+def lo_mui(o, m, kin, sau=(66, 66, 116)):
     """kin: do thoang tai tung diem mau (chi vung mui, noi khac = 1)"""
-    w = m.astype(np.float32); kin = cv2.GaussianBlur(kin.astype(np.float32)*w, (0, 0), 7)/np.maximum(cv2.GaussianBlur(w, (0, 0), 7), 1e-3); k = (s01(.62, .10, kin)*m)[..., None]*.94; g = np.array(sau)*(.62+.6*s01(0, .3, kin))[..., None]; return o*(1-k)+np.minimum(o, g)*k
+    w = m.astype(np.float32); kin = cv2.GaussianBlur(kin.astype(np.float32)*w, (0, 0), 7)/np.maximum(cv2.GaussianBlur(w, (0, 0), 7), 1e-3); k = (s01(.46, .06, kin)*m)[..., None]*.82; g = np.array(sau)*(.62+.6*s01(0, .3, kin))[..., None]; return o*(1-k)+np.minimum(o, g)*k
