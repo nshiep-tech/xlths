@@ -23,6 +23,7 @@ button[aria-pressed=true]{background:#dcd5f7;border-color:#6c5bb8}button:focus-v
 <nav aria-label="Điều khiển">
 <p id="tt" role="status">Chạm vào sàn để cô ấy đi tới đó. Chạm chỗ khác giữa chừng để đổi hướng.</p>
 <div class="row"><button id="vong" aria-pressed="false">Đi tự do</button><button id="dung">Dừng</button><button id="quay">Quay sau</button><button id="ve">Về giữa</button></div>
+<div class="row"><button data-d="chay">Chạy rồi dừng</button><button data-d="vong">Chạy vòng</button><button data-d="vot">Chạy nhảy</button><button data-d="nhay">Nhảy tại chỗ</button></div>
 <div class="row" id="views"></div>
 </nav>
 <script type="module">
@@ -49,17 +50,17 @@ try {
     if (n === 'toc') { m.transparent = true; m.alphaTest = .3; m.depthWrite = true; m.side = T.DoubleSide; o.renderOrder = 1; }
     if (n === 'soi') { m.transparent = true; m.alphaTest = .02; m.depthWrite = false; m.side = T.DoubleSide; o.renderOrder = 2; } });
   scene.add(g.scene); mid.set(0, .85, 0); c.target.copy(mid); fit(); go(25); msg.hidden = true;
-  const clip = await (await fetch('clip.json')).json(), m = new DongCo(clip);
-  const luoi = new T.GridHelper(12, 24, '#b9b2d6', '#d5d0e6'); luoi.position.y = .001; scene.add(luoi);
+  const clip = await (await fetch('clip.json')).json(), m = new DongCo(clip), DIEN = await (await fetch('dien.json')).json();
+  const luoi = new T.GridHelper(24, 48, '#b9b2d6', '#d5d0e6'); luoi.position.y = .001; scene.add(luoi);
   const bong = (() => { const k = document.createElement('canvas'); k.width = k.height = 128; const x = k.getContext('2d'), d = x.createRadialGradient(64, 64, 4, 64, 64, 62); d.addColorStop(0, 'rgba(60,50,90,.42)'); d.addColorStop(1, 'rgba(60,50,90,0)'); x.fillStyle = d; x.fillRect(0, 0, 128, 128); return new T.Mesh(new T.PlaneGeometry(.95, .95), new T.MeshBasicMaterial({ map: new T.CanvasTexture(k), transparent: true, depthWrite: false })); })(); bong.rotation.x = -Math.PI / 2; bong.position.y = .003; scene.add(bong);
   const dich = new T.Mesh(new T.RingGeometry(.1, .14, 40), new T.MeshBasicMaterial({ color: '#6c5bb8', transparent: true, opacity: .8 })); dich.rotation.x = -Math.PI / 2; dich.position.y = .004; dich.visible = false; scene.add(dich);
   addEventListener('resize', fit);
   let vong = false, cho = 0; const den = (x, z) => { x = Q.clamp(x, -5, 5); z = Q.clamp(z, -5, 5); m.denDiem(x, z); dich.position.set(x, .004, z); dich.visible = true; };
   let hx = 0, hy = 0, ht = 0; const ray = new T.Raycaster(), san = new T.Plane(new T.Vector3(0, 1, 0), 0), cham = new T.Vector3(); let nut = 0;
   r.domElement.addEventListener('pointerdown', e => { nut++; hx = e.clientX; hy = e.clientY; ht = nut === 1 ? performance.now() : 0; }); addEventListener('pointercancel', () => { nut = 0; });
-  addEventListener('pointerup', e => { nut = Math.max(0, nut - 1); if (e.target !== r.domElement || Math.hypot(e.clientX - hx, e.clientY - hy) > 9 || performance.now() - ht > 450) return; const b = r.domElement.getBoundingClientRect(); ray.setFromCamera(new T.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), cam); if (ray.ray.intersectPlane(san, cham)) { datVong(false); den(cham.x, cham.z); } });
+  addEventListener('pointerup', e => { nut = Math.max(0, nut - 1); if (e.target !== r.domElement || Math.hypot(e.clientX - hx, e.clientY - hy) > 9 || performance.now() - ht > 450) return; const b = r.domElement.getBoundingClientRect(); ray.setFromCamera(new T.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), cam); if (ray.ray.intersectPlane(san, cham)) { if (dien) { m.x = m.P.pelvis[0]; m.z = m.P.pelvis[2]; m.yaw = Q.yawOf(m.L.pelvis); m.v = Math.min(1, m.v); tan = { t: 0, tu: chup() }; for (const s of 'lr') Object.assign(m.ch[s], { o: [0, 0], yo: 0, khoa: false, L: null, buoc: null, y: 0, yl: undefined }); dien = null; } datVong(false); den(cham.x, cham.z); } });
   const datVong = x => { vong = x; $('#vong').setAttribute('aria-pressed', x); cho = 0; };
-  document.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.a) go(+b.dataset.a + m.yaw * 180 / Math.PI); else if (b.id === 'vong') datVong(!vong); else { datVong(false); if (b.id === 'dung') { m.dung(); dich.visible = false; } if (b.id === 'quay') { m.quayVe(Q.wrap(m.yaw + Math.PI)); dich.visible = false; } if (b.id === 've') den(0, 0); } });
+  document.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.d) { datVong(false); m.dung(); dich.visible = false; batDau(b.dataset.d); } else if (b.dataset.a) go(+b.dataset.a + m.yaw * 180 / Math.PI); else if (b.id === 'vong') datVong(!vong); else { datVong(false); if (b.id === 'dung') { m.dung(); dich.visible = false; } if (b.id === 'quay') { m.quayVe(Q.wrap(m.yaw + Math.PI)); dich.visible = false; } if (b.id === 've') den(0, 0); } });
   window.__go = go; window.__m = m; window.__den = den; const st = { talk: false, smile: false };
   // bieu cam: chop mat ngau nhien, noi thu, cuoi
   const face = ms.filter(o => o.morphTargetDictionary), now = {}, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -68,9 +69,17 @@ try {
   const B = {}; g.scene.traverse(o => { if (o.isBone) B[o.name] = o; });
   // ngon tay tha long: moi ngon cong nhe quanh truc doc ban tay
   for (const [s, k] of [['_l', 1], ['_r', -1]]) { ['index', 'middle', 'ring', 'pinky'].forEach((n, i) => [10, 14, 9].forEach((a, l) => { B[n + '_0' + (l + 1) + s].quaternion.setFromEuler(new T.Euler(0, 0, -k * (a + i * 2.5) * Math.PI / 180)); })); }
-  const body = dt => { m.update(dt); for (const k in m.L) B[k].quaternion.fromArray(m.L[k]); B.pelvis.position.fromArray(m.P.pelvis).sub(B.Root.position); const x = xuongPhu(m.L); for (const k in x) { B[k].quaternion.fromArray(x[k].q); B[k].scale.setScalar(x[k].s); }
+  // dien doan da hoc bang vat ly: noi mem tu dong tac dang lam, het doan thi tra lai cho bo dieu khien di lai
+  let dien = null, tan = null; const chup = () => ({ L: Object.fromEntries(Object.entries(m.L).map(([k, q]) => [k, [...q]])), p: [...m.P.pelvis] });
+  const batDau = k => { if (!m.L) return; const d = DIEN.dien[k], e = d.p[d.p.length - 1]; let y = m.yaw; const xa = a => Math.max(Math.abs(m.x + e[0] * Math.cos(a) + e[2] * Math.sin(a)), Math.abs(m.z - e[0] * Math.sin(a) + e[2] * Math.cos(a))); if (xa(y) > 5.5) for (let i = 0; i < 24; i++) { const a = m.yaw + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * Math.PI / 12; if (xa(a) < 5.5) { y = a; break; } } dien = { d, t: 0, x: m.P.pelvis[0], z: m.P.pelvis[2], y, tu: chup() }; tan = null; };
+  const tron = (A, a) => { for (const k in m.L) m.L[k] = Q.slerp(A.L[k] || [0, 0, 0, 1], m.L[k], a); m.P.pelvis = m.P.pelvis.map((v, i) => A.p[i] + (v - A.p[i]) * a); };
+  const buoc = dt => { if (dien) { const D = dien, n = D.d.p.length; D.t += Math.min(dt, .05); const f = D.t * DIEN.fps, i = Math.min(n - 2, Math.floor(f)), u = Math.min(1, f - i), p = D.d.p[i].map((v, j) => v + (D.d.p[i + 1][j] - v) * u), co = Math.cos(D.y), si = Math.sin(D.y); m.L = Object.fromEntries(Object.keys(m.L).map(k => [k, D.d.q[k] ? Q.slerp(D.d.q[k][i], D.d.q[k][i + 1], u) : [0, 0, 0, 1]])); m.L.pelvis = Q.mul(Q.ry(D.y), m.L.pelvis); m.P.pelvis = [D.x + p[0] * co + p[2] * si, p[1], D.z - p[0] * si + p[2] * co]; m.matYaw = 0; if (D.t < .4) tron(D.tu, Q.ss(D.t / .4));
+      if (f >= n - 1) { tan = { t: 0, tu: chup() }; m.x = m.P.pelvis[0]; m.z = m.P.pelvis[2]; m.yaw = Q.yawOf(m.L.pelvis); m.v = m.om = m.w = m.nhin = 0; for (const s of 'lr') Object.assign(m.ch[s], { o: [0, 0], yo: 0, khoa: false, L: null, buoc: null, y: 0, yl: undefined }); dien = null; } }
+    else { m.update(dt); if (tan) { tan.t += dt; if (tan.t < .45) tron(tan.tu, Q.ss(tan.t / .45)); else tan = null; } } };
+  window.__dien = batDau;
+  const body = dt => { buoc(dt); for (const k in m.L) B[k].quaternion.fromArray(m.L[k]); B.pelvis.position.fromArray(m.P.pelvis).sub(B.Root.position); const x = xuongPhu(m.L); for (const k in x) { B[k].quaternion.fromArray(x[k].q); B[k].scale.setScalar(x[k].s); }
     for (const s of 'lr') B['eye_' + s].quaternion.fromArray(Q.ry(m.matYaw)); bong.position.set(m.P.pelvis[0], .003, m.P.pelvis[2]); if (!m.dich) { dich.visible = false; if (vong && (cho += dt) > .8) { cho = 0; const a = Math.random() * 6.28, d = .8 + Math.random() * 1.8; den(Math.sin(a) * d, Math.cos(a) * d); } }
-    const k = 1 - Math.exp(-dt / .35), ox = (m.P.pelvis[0] - c.target.x) * k, oz = (m.P.pelvis[2] - c.target.z) * k; c.target.x += ox; c.target.z += oz; cam.position.x += ox; cam.position.z += oz; mid.copy(c.target); };
+    const k = 1 - Math.exp(-dt / .35), ox = (m.P.pelvis[0] - c.target.x) * k, oz = (m.P.pelvis[2] - c.target.z) * k; c.target.y = .85; c.target.x += ox; c.target.z += oz; cam.position.x += ox; cam.position.z += oz; mid.copy(c.target); };
   window.__ms = ms; window.__B = B; window.__body = body;
   const act = t => { let b = 0; if (t > next + 220) next = t + 2200 + Math.random() * 3000; else if (t > next && !calm) b = Math.sin((t - next) / 220 * Math.PI);
     put('eyeBlink_L', b); put('eyeBlink_R', b); const s = t / 1000, a = st.talk ? 1 : 0, w = Math.max(0, Math.sin(s * 9) * .6 + Math.sin(s * 14.3) * .4);

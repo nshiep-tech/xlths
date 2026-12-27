@@ -1,0 +1,110 @@
+{
+ "co_hoc/di_thuong": {
+  "dung_vung_giay": 7.8,
+  "tong_giay": 7.8,
+  "lech_khop_do": 1.3,
+  "lech_cho_cm": 3.8
+ },
+ "co_hoc/di_nhieu_huong": {
+  "dung_vung_giay": 15.7,
+  "tong_giay": 15.7,
+  "lech_khop_do": 1.6,
+  "lech_cho_cm": 2.8
+ },
+ "co_hoc/chay": {
+  "dung_vung_giay": 6.9,
+  "tong_giay": 6.9,
+  "lech_khop_do": 1.7,
+  "lech_cho_cm": 3.3
+ },
+ "co_hoc/chay_vong": {
+  "dung_vung_giay": 6.0,
+  "tong_giay": 6.0,
+  "lech_khop_do": 1.9,
+  "lech_cho_cm": 4.5
+ },
+ "co_hoc/chay_dung": {
+  "dung_vung_giay": 2.5,
+  "tong_giay": 2.5,
+  "lech_khop_do": 3.1,
+  "lech_cho_cm": 11.2
+ },
+ "co_hoc/chay_nhay": {
+  "dung_vung_giay": 1.8,
+  "tong_giay": 1.8,
+  "lech_khop_do": 2.9,
+  "lech_cho_cm": 3.7
+ },
+ "co_hoc/nhay_cao": {
+  "dung_vung_giay": 19.6,
+  "tong_giay": 19.6,
+  "lech_khop_do": 1.5,
+  "lech_cho_cm": 5.2
+ },
+ "co_hoc/nhay_tai_cho": {
+  "dung_vung_giay": 17.1,
+  "tong_giay": 17.1,
+  "lech_khop_do": 1.7,
+  "lech_cho_cm": 3.4
+ },
+ "co_hoc/di_tu_do": {
+  "dung_vung_giay": 30.0,
+  "tong_giay": 30.0,
+  "lech_khop_do": 1.3,
+  "lech_cho_cm": 4.8
+ },
+ "khong_hoc/di_thuong": {
+  "dung_vung_giay": 0.9,
+  "tong_giay": 7.8,
+  "lech_khop_do": 1.4,
+  "lech_cho_cm": 19.0
+ },
+ "khong_hoc/di_nhieu_huong": {
+  "dung_vung_giay": 0.8,
+  "tong_giay": 15.7,
+  "lech_khop_do": 2.4,
+  "lech_cho_cm": 9.2
+ },
+ "khong_hoc/chay": {
+  "dung_vung_giay": 1.0,
+  "tong_giay": 6.9,
+  "lech_khop_do": 2.6,
+  "lech_cho_cm": 5.5
+ },
+ "khong_hoc/chay_vong": {
+  "dung_vung_giay": 0.6,
+  "tong_giay": 6.0,
+  "lech_khop_do": 3.2,
+  "lech_cho_cm": 7.0
+ },
+ "khong_hoc/chay_dung": {
+  "dung_vung_giay": 0.4,
+  "tong_giay": 2.5,
+  "lech_khop_do": 3.8,
+  "lech_cho_cm": 4.3
+ },
+ "khong_hoc/chay_nhay": {
+  "dung_vung_giay": 0.7,
+  "tong_giay": 1.8,
+  "lech_khop_do": 3.9,
+  "lech_cho_cm": 4.9
+ },
+ "khong_hoc/nhay_cao": {
+  "dung_vung_giay": 0.9,
+  "tong_giay": 19.6,
+  "lech_khop_do": 2.4,
+  "lech_cho_cm": 16.3
+ },
+ "khong_hoc/nhay_tai_cho": {
+  "dung_vung_giay": 1.1,
+  "tong_giay": 17.1,
+  "lech_khop_do": 1.3,
+  "lech_cho_cm": 20.1
+ },
+ "khong_hoc/di_tu_do": {
+  "dung_vung_giay": 0.9,
+  "tong_giay": 30.0,
+  "lech_khop_do": 1.7,
+  "lech_cho_cm": 20.7
+ }
+}

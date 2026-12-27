@@ -13,7 +13,11 @@ def gon_tay(V):
 def co_chan(V):
     """tu gau quan xuong: ong co chan elip do tren anh truoc va nghieng, khong con mu ban chan choc ra truoc giay"""
     V = V.copy(); r = z2r(V[:, 2]); k = s01(1050, 1066, r); rr = [1050, 1069, 1085, 1105, 1125, 1160]; hx = np.interp(r, rr, [18.6, 16.6, 16, 16.4, 17.5, 18])*S; cx = np.interp(r, rr, [79, 78.7, 78.5, 78, 77, 76])*S; yf = np.interp(r, rr, [-9, -6, -5, 0, 4, 4])*S; yb = np.interp(r, rr, [41, 40, 38.5, 36, 37, 38])*S; sg = np.sign(V[:, 0]); cy, hy = (yf+yb)/2, (yb-yf)/2; c0 = np.array([np.interp(r, *zip(*[(q, np.median(np.abs(V[(np.abs(r-q) < 6), j]) if j == 0 else V[(np.abs(r-q) < 6), j])) for q in range(1050, 1130, 8)])) for j in (0, 1)]); a = np.arctan2(V[:, 1]-c0[1], np.abs(V[:, 0])-c0[0]); X = sg*(cx+hx*np.cos(a)); Y = cy+hy*np.sin(a); V[:, 0] += (X-V[:, 0])*k; V[:, 1] += (Y-V[:, 1])*k; return V
-V = co_chan(gon_tay(V))
+# ket qua tu nan (tinh_chinh/nan.py): do lech hinh dang chung + vi tri rieng tung anh de chieu mau dung cho
+LV = np.zeros((len(V), 9)); NAN_ = os.environ.get('NAN', 'tinh_chinh/nan.npz')
+if os.path.exists(NAN_):
+    q = np.load(NAN_); i = q['goc']; V = V.copy(); V[i] += q['d']; H = q['H'].astype(float); LV[i] = np.hstack([q['P_'+k]-V[i] for k in ('truoc', 'trai', 'sau')]); print('tu nan: lech max mm', round(np.linalg.norm(q['d'], axis=1).max()*1e3, 1))
+V = co_chan(gon_tay(V)); LV *= s01(1068, 1040, z2r(V[:, 2]))[:, None]*s01(240, 285, z2r(V[:, 2]))[:, None]
 @nb.njit(cache=True)
 def raster(P, A, S):
     """P: toa do pixel tung goc tam giac; A: thuoc tinh; -> anh thuoc tinh + mat na"""
@@ -88,7 +92,7 @@ hp = np.vstack([np.c_[P[:, 0], -P[:, 2], P[:, 1]][np.unique(I)] for P, I, *_ in 
 use = np.zeros(len(V), bool); use[F.ravel()] = True; rb, _ = ring(dens(V, body), CUT+.004, 50); fill = lambda r: np.interp(g, g[~np.isnan(r)], r[~np.isnan(r)]); rh, rb = fill(rh), fill(rb); print('co dau/than mm', (rh[::8]*1e3).round(1), (rb[::8]*1e3).round(1))
 a = np.arctan2(V[:, 0], -(V[:, 1]+.008)); kz = s01(r2z(292), CUT, V[:, 2])*(np.hypot(V[:, 0], V[:, 1]) < .13); q = 1+(np.interp(a, g, (rh-.0012)/rb)-1)*kz; V = V.copy(); V[:, 0] *= q; V[:, 1] = (V[:, 1]+.008)*q-.008
 k = s01(r2z(275), CUT, V[:, 2])[:, None]*(np.hypot(V[:, 0], V[:, 1]) < .13)[:, None]; W = W*(1-k)+whead(V[:, 2])*k
-V, F, UV, W = subdiv(V, F, UV, W); T = tris(F); U = np.concatenate([UV[:, [0, 1, 2]], UV[:, [0, 2, 3]]]); N = normals(V, T); hw = W[:, [i for i, n in enumerate(names) if any(k in n for k in ('hand', 'index', 'middle', 'ring', 'pinky', 'thumb'))]].sum(1); aw = arms(W); fw = W[:, [i for i, n in enumerate(names) if any(k in n for k in ('_02_', '_03_'))]].sum(1)
+V, F, UV, W = subdiv(V, F, UV, np.hstack([W, LV])); W, LV = W[:, :-9], W[:, -9:]; T = tris(F); U = np.concatenate([UV[:, [0, 1, 2]], UV[:, [0, 2, 3]]]); N = normals(V, T); hw = W[:, [i for i, n in enumerate(names) if any(k in n for k in ('hand', 'index', 'middle', 'ring', 'pinky', 'thumb'))]].sum(1); aw = arms(W); fw = W[:, [i for i, n in enumerate(names) if any(k in n for k in ('_02_', '_03_'))]].sum(1)
 u0, u1 = U.reshape(-1, 2).min(0), U.reshape(-1, 2).max(0); TS = 2048; U0 = U.copy(); U = (U-u0)/(u1-u0)*.99+.005
 def ao(V, N, T, sel, n=72, dist=.05):
     from mathutils.bvhtree import BVHTree
@@ -99,8 +103,8 @@ def ao(V, N, T, sel, n=72, dist=.05):
 import bpy
 AO = ao(V, N, T, hw > .1); AO = np.clip((AO-.25)/.6, 0, 1); nm = cv2.GaussianBlur(cv2.imread(os.environ['MPFB_SRC']+'/data/textures/mpfb_fingernails.jpg', 0), (0, 0), 1.2).astype(np.float32)/255; NL = np.zeros(len(V)); uv_ = U0.reshape(-1, 2); NL[T.ravel()] = np.maximum(NL[T.ravel()], nm[((1-uv_[:, 1])*2048).astype(int).clip(0, 2047), (uv_[:, 0]*2048).astype(int).clip(0, 2047)]); NL *= hw > .5; print('AO tay', np.percentile(AO[hw > .5], [5, 50, 95]).round(2), 'mong tay', int((NL > .5).sum()))
 def bake():
-    A = np.concatenate([V, N, hw[:, None], aw[:, None], fw[:, None], AO[:, None], NL[:, None]], 1).astype(np.float32); o, m = raster(np.stack([U[..., 0]*TS-.5, (1-U[..., 1])*TS-.5], -1), A[T], TS); p, n = o[..., :3], o[..., 3:6]; n = n/np.maximum(np.linalg.norm(n, axis=2), 1e-6)[..., None]; r = z2r(p[..., 2])
-    (pf, f), (pb, b) = samp('truoc', p), samp('sau', p); wd_ = .38; wf = s01(wd_, -wd_, n[..., 1])[..., None]; ps, sd = samp('trai', p); leg = ((o[..., 7] < .2)*s01(715, 790, r)*s01(.7, .95, n[..., 0]*np.sign(p[..., 0])))[..., None]
+    A = np.concatenate([V, N, hw[:, None], aw[:, None], fw[:, None], AO[:, None], NL[:, None], LV], 1).astype(np.float32); o, m = raster(np.stack([U[..., 0]*TS-.5, (1-U[..., 1])*TS-.5], -1), A[T], TS); p, n = o[..., :3], o[..., 3:6]; n = n/np.maximum(np.linalg.norm(n, axis=2), 1e-6)[..., None]; r = z2r(p[..., 2])
+    (pf, f), (pb, b) = samp('truoc', p+o[..., 11:14]), samp('sau', p+o[..., 17:20]); wd_ = .38; wf = s01(wd_, -wd_, n[..., 1])[..., None]; ps, sd = samp('trai', p+o[..., 14:17]); leg = ((o[..., 7] < .2)*s01(715, 790, r)*s01(.7, .95, n[..., 0]*np.sign(p[..., 0])))[..., None]
     wp = s01(.45, -.45, n[..., 1])[..., None]; pr = cv2.GaussianBlur((pf*wp+pb*(1-wp))*(m > 0)[..., None], (0, 0), 2.); pr = pr*(1-leg)+ps*leg; pr[..., 1] *= (r < 488); pr[..., 2] *= (r > 484); hi = pr.max(2, keepdims=True); k3 = np.clip((pr-hi)*9+1, 0, 1); k3 /= np.maximum(k3.sum(2, keepdims=True), 1e-6)
     te = np.minimum(*[((p-H[ix('upperarm'+q)])@(lambda d: d/np.linalg.norm(d))(H[ix('lowerarm'+q)]-H[ix('upperarm'+q)]))+(p[..., 0]*g < 0)*9 for q, g in (('_l', 1), ('_r', -1))]); ep = lambda k, w: k3*(1-w[..., None])+np.eye(3)[k]*w[..., None]; k3 = ep(0, s01(.45, .7, o[..., 7])*(te > .092)); k3 = ep(1, s01(.45, .7, o[..., 7])*(te < .078)*(np.abs(n[..., 0]) < 2)*(r < 470)*(n[..., 0]*np.sign(p[..., 0]) < .2)); k3 = ep(2, 1.*((r > 1050) & (r < 1067.5))); k3 = ep(0, 1.*(r >= 1067.5))
     # can tong tung lop giua truoc va sau de het vet noi hai ben

@@ -12,3 +12,8 @@
 
 Thử trên CPU: `THU=2 N=16 RA=out python train.py` (chỉ kiểm mã chạy thông, không phải kết quả học).
 Không có chính sách học, nhân vật vật lý ngã sau 0,4 - 1,1 giây ở mọi đoạn mẫu.
+
+## Kết quả lần 1 (Kaggle T4, 3 giờ, 291 triệu bước)
+- Có học: 9/9 đoạn giữ thăng bằng tới hết, lệch khớp 1,3 - 3,1 độ. Không học: ngã sau 0,4 - 1,1 giây.
+- Cả 9 đoạn đều là đoạn đã dùng để học, chưa thử trên động tác lạ.
+- Trang web phát lại đoạn đã học (`ra_web.py` → `viewer_dong/dien.json`), chưa chạy vật lý trực tiếp trên trình duyệt.
