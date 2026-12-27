@@ -8,7 +8,7 @@ from fit import B, RL, EYEI, C0, DIST
 ss = lambda a, b, x: (lambda t: t*t*(3-2*t))(np.clip((x-a)/(b-a), 0, 1))
 CAU = np.array([.0149, .0149, .0128])                                       # ban truc cau mat (m)
 XOAY = np.radians(0)                                                        # xoay mat cau ra ngoai: duoi mat lui sau nhu trong anh nghieng (khoang 12 mm)
-def cau(X, e): c = (X[e].max(0)+X[e].min(0))/2; f = c[1]-np.ptp(X[e][:, 0])/2*1.02; return np.array([c[0]-np.sign(c[0])*.0008, f+np.hypot(CAU[0]*np.sin(XOAY), CAU[1]*np.cos(XOAY)), c[2]])   # giu nguyen diem truoc nhat
+def cau(X, e): c = (X[e].max(0)+X[e].min(0))/2; f = c[1]-np.ptp(X[e][:, 0])/2*1.02; return np.array([c[0]+np.sign(c[0])*.0004, f+np.hypot(CAU[0]*np.sin(XOAY), CAU[1]*np.cos(XOAY)), c[2]+.0022])   # giu nguyen diem truoc nhat
 def xoay(sg): c, s = np.cos(XOAY), np.sin(XOAY)*sg; return np.array([[c, s, 0], [-s, c, 0], [0, 0, 1]])   # cot dia phuong -> the gioi (hang), sg = +1 mat trai
 def mat_truoc(dx, dz, sg):
     """y (so voi tam) cua mat truoc cau tai do lech ngang dx, doc dz"""
@@ -44,7 +44,7 @@ def mat(X, d, e, g, proj, p):
 TREN, DUOI = [78, 191, 80, 81, 82, 13, 312, 311, 310, 415, 308], [78, 95, 88, 178, 87, 14, 317, 402, 318, 324, 308]
 def moi(X, d, proj, p):
     """hai moi gap nhau dung tai duong khep moi trong anh truoc"""
-    J = np.load(os.environ['T1_WORK']+'/bieu_cam.npz')['jawOpen'].astype(float)/1e3; ha = np.linalg.norm(J, axis=1); k = np.where(d <= 9)[0]; duoi = np.zeros(len(X), bool); duoi[k] = ha[k] > ha[k].max()*.5; O = X.copy(); g = np.linspace(-.0225, .0225, 46); zu, zl, yy = [], [], []
+    J = __import__('lay_bieu_cam').doc(os.environ['T1_WORK']+'/bieu_cam.npz')['jawOpen']; ha = np.linalg.norm(J, axis=1); k = np.where(d <= 9)[0]; duoi = np.zeros(len(X), bool); duoi[k] = ha[k] > ha[k].max()*.5; O = X.copy(); g = np.linspace(-.0225, .0225, 46); zu, zl, yy = [], [], []
     for x in g: q = k[np.abs(X[k, 0]-x) < .0014]; u, l = q[~duoi[q]], q[duoi[q]]; zu.append(X[u, 2].min() if len(u) else np.nan); zl.append(X[l, 2].max() if len(l) else np.nan)
     zu, zl = np.array(zu), np.array(zl); ho = zu-zl; ok = ~np.isnan(ho); print('khe moi mm (- la da chong)', (ho[ok][::5]*1e3).round(2)); ho = np.interp(g, g[ok], np.maximum(ho[ok], -.0002)); zm = np.interp(g, g[ok], ((zu+zl)/2)[ok]); s = np.interp(np.abs(g), [0, .019, .0225], [1, 1, .4]); P = (RL[TREN]+RL[DUOI])/2; K = len_anh(proj, p, P, np.interp(P[:, 0], P[[0, 5, 10], 0], [-.094, X[k, 1].min()+.004, -.094])); j = np.argsort(K[:, 0]); zt = np.interp(g, K[j, 0], K[j, 2]); print('duong khep moi: anh - luoi mm', ((zt-zm)[::5]*1e3).round(2)); nang = (zt-zm)*np.interp(np.abs(g), [0, .021, .0225], [1, 1, .6])
     v = np.where((np.abs(X[:, 0]) < .026) & (np.abs(X[:, 2]-np.interp(X[:, 0], g, zm)) < .02) & (d < 30))[0]; duoi[v] = ha[v] > .5*ha[k].max(); w = np.exp(-((X[v, 2]-np.interp(X[v, 0], g, zm))/.0055)**2)*ss(.026, .0205, np.abs(X[v, 0])); m = (np.interp(X[v, 0], g, ho*s)+.0009)/2; O[v, 2] += np.where(duoi[v], m, -m)*w; r2 = (X[v, 2]-np.interp(X[v, 0], g, zm))/.0085; O[v, 2] += np.interp(X[v, 0], g, nang)*np.exp(-r2**2)*ss(.028, .0215, np.abs(X[v, 0])); return O

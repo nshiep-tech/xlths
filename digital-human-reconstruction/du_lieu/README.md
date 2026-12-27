@@ -8,7 +8,7 @@
 | `dl.npz` | Dữ liệu cho `tinh_chinh/nan.py` | `tinh_chinh/du_lieu.py` |
 | `t1/fit3.npz` | Khuôn mặt đã khớp 3 ảnh | `t1_face/fit.py` |
 | `t1/ict.npz` | Lưới mặt ICT (MIT). **`D` đã thay bằng 0 cho nhẹ**: đủ cho `kiem.py`, KHÔNG đủ để khớp lại mặt; muốn khớp lại thì chạy `t1_face/base_ict.py` | `t1_face/base_ict.py` |
-| `t1/bieu_cam.npz` | Hình biểu cảm ICT (MIT) đã đổi đơn vị mm, lấy lại từ `viewer_dau/dau.glb`, đánh số theo đỉnh ICT | `t1_face/bake.py` |
+| `t1/bieu_cam.npz` | 53 hình biểu cảm FACS của ICT-FaceKit Light (MIT, USC-ICT), ghi thưa, 1/200 mm, đánh số theo đỉnh ICT | `t1_face/lay_bieu_cam.py` |
 | `ict/generic_neutral_mesh.obj` | Lưới gốc ICT-FaceKit Light (MIT, USC-ICT) | tải về |
 | `mpfb/.../mpfb_fingernails.jpg` | Mặt nạ móng tay (CC0) | MPFB2 |
 | `yunet.onnx` | Bộ dò khuôn mặt YuNet (MIT, OpenCV Zoo), để sẵn vì có môi trường không tải được | opencv_zoo |

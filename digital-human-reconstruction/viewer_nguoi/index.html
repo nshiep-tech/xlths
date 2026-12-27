@@ -13,6 +13,7 @@ header b{display:block;font-size:17px}header span{font-size:14px;color:#4c5870}
 nav{background:#fff;padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:grid;gap:8px;justify-content:center}
 .row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
 button{min-height:44px;padding:0 9px;border:1px solid #c9c4dc;border-radius:8px;background:#fff;color:#1d2433;font:inherit;font-size:15px;cursor:pointer}
+select{min-height:44px;padding:0 8px;border:1px solid #c9c4dc;border-radius:8px;background:#fff;color:#1d2433;font:inherit;font-size:15px}
 button[aria-pressed=true]{background:#dcd5f7;border-color:#6c5bb8}button:focus-visible{outline:3px solid #6c5bb8;outline-offset:1px}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/","@pixiv/three-vrm-springbone":"https://cdn.jsdelivr.net/npm/@pixiv/three-vrm-springbone@3.7.0/lib/three-vrm-springbone.module.min.js"}}</script></head>
@@ -22,13 +23,14 @@ button[aria-pressed=true]{background:#dcd5f7;border-color:#6c5bb8}button:focus-v
 <nav aria-label="Điều khiển">
 <div class="row" id="views"></div>
 <div class="row" id="moves"></div>
-<div class="row"><button id="spin" aria-pressed="false">Tự xoay</button><button id="face" aria-pressed="false">Cận mặt</button><button id="talk" aria-pressed="false">Nói thử</button><button id="smile" aria-pressed="false">Cười</button></div>
+<div class="row"><button id="spin" aria-pressed="false">Tự xoay</button><button id="face" aria-pressed="false">Cận mặt</button><button id="talk" aria-pressed="false">Nói thử</button><select id="cx" aria-label="Cảm xúc"></select></div>
 </nav>
 <script type="module">
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { taoToc } from './toc.js';
+import { taoMat, CAM_XUC } from './bieu_cam.js';
 const $ = s => document.querySelector(s), stage = $('#stage'), msg = $('#msg');
 const MOVES = [['Đứng', 'stand'], ['Squat', 'squat'], ['Giơ tay', 'raise'], ['Nâng tạ', 'curl']];
 const VIEWS = [['Phải', -90], ['Chếch', -45], ['Trước', 0], ['Chếch', 45], ['Trái', 90], ['Sau', 180]];
@@ -44,24 +46,25 @@ try {
   const fit = () => { const w = stage.clientWidth, h = stage.clientHeight; r.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); dist = (near ? Math.max(.24, .17 / cam.aspect) : Math.max(.94, .47 / cam.aspect)) / Math.tan(11 * Math.PI / 180); };
   const go = a => { const t = a * Math.PI / 180; cam.position.set(mid.x + dist * Math.sin(t), mid.y, mid.z + dist * Math.cos(t)); c.update(); };
   const g = await new GLTFLoader().loadAsync('nguoi.glb');
-  const ms = [], st = { talk: false, smile: false }; let tri = 0;
+  const ms = [], st = { talk: false }; let tri = 0;
   g.scene.traverse(o => { if (!o.isMesh) return; o.frustumCulled = false; ms.push(o); tri += o.geometry.index.count / 3; const m = o.material, n = m.name; o.userData = { tex: m, n };
     if (m.map) m.map.anisotropy = r.capabilities.getMaxAnisotropy();
     if (n === 'toc') { m.transparent = true; m.alphaTest = .3; m.depthWrite = true; m.side = T.DoubleSide; o.renderOrder = 1; }
-    if (n === 'soi') { m.transparent = true; m.alphaTest = .02; m.depthWrite = false; m.side = T.DoubleSide; o.renderOrder = 2; } });
+    if (n === 'soi') { m.transparent = true; m.alphaTest = .02; m.depthWrite = false; m.side = T.DoubleSide; o.renderOrder = 2; }
+    if (n.startsWith('mat_bong')) { m.transparent = true; m.depthWrite = false; } });
   scene.add(g.scene); const aim = () => { mid.set(0, near ? 1.5 : .88, near ? .03 : 0); c.target.copy(mid); fit(); go(c.getAzimuthalAngle() * 180 / Math.PI); }; aim(); go(0); msg.hidden = true;
   addEventListener('resize', () => { const a = c.getAzimuthalAngle() * 180 / Math.PI; fit(); go(a); });
   document.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.a) { c.autoRotate = false; $('#spin').setAttribute('aria-pressed', false); go(+b.dataset.a); }
     else if (b.dataset.mv) { mv = b.dataset.mv; document.querySelectorAll('[data-mv]').forEach(x => x.setAttribute('aria-pressed', x === b)); }
     else if (b.id === 'face') { near = !near; b.setAttribute('aria-pressed', near); aim(); }
-    else if (b.id === 'talk' || b.id === 'smile') { st[b.id] = !st[b.id]; b.setAttribute('aria-pressed', st[b.id]); }
+    else if (b.id === 'talk') { st.talk = !st.talk; b.setAttribute('aria-pressed', st.talk); if (!st.talk) mat.noi.phat([]); }
     else if (b.id === 'spin') { c.autoRotate = !c.autoRotate; b.setAttribute('aria-pressed', c.autoRotate); } });
   window.__go = go;
   // bieu cam: chop mat ngau nhien, noi thu, cuoi
   const face = ms.filter(o => o.morphTargetDictionary), now = {}, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const put = (k, v, s = 1) => { now[k] = (now[k] || 0) + (v - (now[k] || 0)) * s; face.forEach(o => { const i = o.morphTargetDictionary[k]; if (i !== undefined) o.morphTargetInfluences[i] = now[k]; }); };
-  let next = 1500, hold = null;
+  let hold = null; const mat = taoMat(T, g.scene, { cam, tinh: calm, chong: true }); window.__mat = mat; $('#cx').innerHTML = Object.entries(CAM_XUC).map(([k, e]) => `<option value="${k}">${e.ten}</option>`).join(''); $('#cx').onchange = e => mat.camXuc.dat(e.target.value);
   // xuong: tu the nghi khong xoay, nen xoay theo truc the gioi (x: trai nhan vat, y: len, z: truoc)
   const B = {}; g.scene.traverse(o => { if (o.isBone) B[o.name] = o; }); const rest = {}; g.scene.updateMatrixWorld(true); for (const k in B) rest[k] = B[k].getWorldPosition(new T.Vector3());
   const root = B.Root, home = root.position.clone(), v = new T.Vector3(), ea = new T.Euler(), qa = new T.Quaternion(), D = Math.PI / 180; let mv = 'stand', pose = null;
@@ -83,10 +86,8 @@ try {
     root.position.copy(home); root.updateMatrixWorld(true); B.foot_l.getWorldPosition(v).sub(rest.foot_l); root.position.y -= v.y; root.position.z -= v.z; };
   const toc = taoToc(T, g.scene, { ti: .97, doi: [0, 1.4765, .013], gio: calm ? 0 : 1 }); let tr = performance.now(); window.__toc = toc;
   window.__ms = ms; window.__B = B; window.__pose = p => { pose = p; };
-  const act = t => { let b = 0; if (t > next + 220) next = t + 2200 + Math.random() * 3000; else if (t > next && !calm) b = Math.sin((t - next) / 220 * Math.PI);
-    put('eyeBlink_L', b); put('eyeBlink_R', b); const s = t / 1000, a = st.talk ? 1 : 0, w = Math.max(0, Math.sin(s * 9) * .6 + Math.sin(s * 14.3) * .4);
-    put('jawOpen', a * w * .38, .4); put('funnel', a * Math.max(0, Math.sin(s * 5.1)) * .4, .3); put('stretch', a * Math.max(0, Math.sin(s * 6.7 + 2)) * .3, .3); put('smile', st.smile ? .75 : a * .1, .12); put('browUp', a * Math.max(0, Math.sin(s * 1.3)) * .35, .1); };
+  const CAU = ['Hạ người xuống từ từ, giữ lưng thẳng.', 'Tốt lắm, thêm một lần nữa nào!', 'Hít vào, rồi thở ra khi đứng lên.']; let cau = 0, nghi = 0;
   window.__set = o => { hold = o; }; let n = 0, t0 = performance.now();
-  r.setAnimationLoop(() => { if (hold) for (const k in hold) put(k, hold[k]); else act(performance.now()); body(performance.now()); { const q = performance.now(); toc.chay((q - tr) / 1000); tr = q; } c.update(); r.render(scene, cam); n++; const t = performance.now(); if (t - t0 > 1000) { $('#stat').textContent = `${tri.toLocaleString('vi-VN')} tam giác, ${Math.round(n * 1000 / (t - t0))} hình/giây`; n = 0; t0 = t; } });
+  r.setAnimationLoop(() => { if (hold) for (const k in hold) put(k, hold[k]); body(performance.now()); { const q = performance.now(), dt = (q - tr) / 1000; if (st.talk && !mat.noi.dang && (nghi -= dt) <= 0) { mat.noi.doc(CAU[cau++ % 3]); nghi = .8; } if (!hold) mat.chay(dt); toc.chay(dt); tr = q; } c.update(); r.render(scene, cam); n++; const t = performance.now(); if (t - t0 > 1000) { $('#stat').textContent = `${tri.toLocaleString('vi-VN')} tam giác, ${Math.round(n * 1000 / (t - t0))} hình/giây`; n = 0; t0 = t; } });
 } catch (e) { msg.hidden = false; msg.textContent = 'Không mở được mô hình 3D: ' + e.message; }
 </script></body></html>

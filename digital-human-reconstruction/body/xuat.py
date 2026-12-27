@@ -61,7 +61,13 @@ def load(p):
     b = open(p, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; return json.loads(b[20:20+n]), bytearray(b[28+n:])
 J, B_ = load('viewer_dau/dau.glb')
 if 'skins' in J: J.pop('skins'); J['nodes'] = [{k: v for k, v in x.items() if k != 'skin'} for x in J['nodes'] if 'mesh' in x]; J['scenes'][0]['nodes'] = list(range(len(J['nodes'])))      # bo xuong toc, co cua tep dau; xuong_toc.py gan lai sau
-def acc(i): a = J['accessors'][i]; v = J['bufferViews'][a['bufferView']]; return np.frombuffer(B_, {5126: '<f4', 5125: '<u4'}[a['componentType']], a['count']*{'VEC3': 3, 'VEC2': 2, 'SCALAR': 1}[a['type']], v['byteOffset']).reshape(a['count'], -1).copy()
+def acc(i):
+    a = J['accessors'][i]
+    if 'sparse' in a or 'bufferView' not in a:             # hinh bieu cam ghi thua: chi cac dinh co dich chuyen
+        o = np.zeros((a['count'], 3), '<f4'); s = a.get('sparse')
+        if s: g = lambda k, t, n: np.frombuffer(B_, t, n, J['bufferViews'][s[k]['bufferView']]['byteOffset']); o[g('indices', '<u2', s['count'])] = g('values', '<f4', s['count']*3).reshape(-1, 3)
+        return o
+    v = J['bufferViews'][a['bufferView']]; return np.frombuffer(B_, {5126: '<f4', 5125: '<u4'}[a['componentType']], a['count']*{'VEC3': 3, 'VEC2': 2, 'SCALAR': 1}[a['type']], v['byteOffset']).reshape(a['count'], -1).copy()
 def bv(b, tgt=None): B_.extend(b'\0'*(-len(B_) % 4)); J['bufferViews'].append(dict(buffer=0, byteOffset=len(B_), byteLength=len(b), **({'target': tgt} if tgt else {}))); B_.extend(b); return len(J['bufferViews'])-1
 def add(a, typ, ct, tgt=34962, mm=False): a = np.ascontiguousarray(a); J['accessors'].append(dict(bufferView=bv(a.tobytes(), tgt), componentType=ct, count=len(a), type=typ, **(dict(min=a.min(0).tolist(), max=a.max(0).tolist()) if mm else {}))); return len(J['accessors'])-1
 up = lambda a: np.c_[a[:, 0], a[:, 2], -a[:, 1]].astype('<f4')

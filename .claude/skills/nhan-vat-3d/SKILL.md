@@ -69,6 +69,8 @@ Trục: Python x = trái nhân vật, y < 0 là phía trước, z lên. GLB: y l
 | Bầu mí xám nhoè, nếp mí đứt | Xoá lông mi in bằng phép đóng hình thái làm nhoè cả nếp | `long_mi.xoa_in`: trải da sạch, vẽ lại nếp theo toạ độ đọc từ ảnh (`NEP`), kẻ mí mảnh, 44 sợi mi dài ngắn khác nhau |
 | Vệt nhợt ở viền môi trong | Đường khép môi của khối thấp hơn trong ảnh tới 2 mm ở hai bên | `mat_mieng.moi`: khép đúng đường giữa mốc môi trong ảnh |
 | Vệt đen trên má | Lớp màu hiệu chỉnh tính trên khối cũ | Đổi khối mặt thì phải chạy lại `goi_du_lieu.py` + `chinh.py` |
+| Ánh mắt dại, không có hồn | Nhãn cầu là ảnh in cả da, tâm đặt lệch: hai mắt toả ra ngoài và ngước 8 độ, lại đứng im | `nhan_cau.py`: tròng đen tròn đủ ở giữa cầu, bóng mi và đốm sáng ở lớp `mat_bong` đứng yên; `mat_mieng.cau` dời tâm; mắt đảo, chớp, tụ vào người xem trong `bieu_cam.js` |
+| Mí chui vào mắt khi nheo, chớp nửa chừng | Hình biểu cảm đi theo đường thẳng, mắt là mặt cong | `mi_mat.sua`: đẩy mí ra mặt cầu, thêm hình phụ `eyeBlinkHalf`. Không áp phép đẩy cho hình cười (da trong mí trồi ra) |
 | Lỗ mũi thành mảng phẳng | Bóng lỗ mũi in trong ảnh lệch với lỗ thật | `lo_mui`: xoá bóng in, tô tối theo độ kín của khối |
 | Răng, vạch tối in trên môi khi há miệng | Khe môi trong ảnh bị chiếu lên môi | `vet_moi`: lấy vân môi thật phản chiếu qua mép |
 | Tóc xoắn, bay ngược khi đi, chạy | Lực lò xo yếu so với quán tính, clip có giật nhỏ giữa khung hình | `toc.js`: khung tham chiếu bám đầu có trễ, tăng cản, giới hạn góc từng đốt (`VRMSpringBoneLimitCone`) |
@@ -90,3 +92,11 @@ Xin đủ ảnh ngay từ đầu, cùng người, cùng ánh sáng phẳng, nề
 
 ## Còn tồn
 Lòng mũi còn một màu, viền gắt khi nhìn sát từ dưới; nón giới hạn làm đuôi tóc hay chạm mức 22 độ khi chạy; mái và búi tóc không động; tóc giữa hai bên đầu và búi là vẽ, không có trong ảnh; mũi giày hơi rách; ngón tay chạm hông khi chạy vòng; khuỷu hơi gãy khi giơ tay; ánh sáng in sẵn trong màu; 177.808 tam giác, iPhone khoảng 30 hình/giây, chưa có bản nhẹ. Chưa làm: đi tới bàn, kéo ghế, ngồi, cầm cốc uống nước; bộ não hiểu câu lệnh.
+
+## Biểu cảm khuôn mặt
+
+- Hình: `du_lieu/t1/bieu_cam.npz` (53 hình FACS của ICT-FaceKit Light, MIT), làm lại bằng `t1_face/lay_bieu_cam.py`. Trong GLB ghi thưa, xem cuối `chuyen_dong/xuong_toc.py`; đọc lại bằng `acc()` của `body/xuat.py`.
+- Điều khiển: `viewer_dau/bieu_cam.js` (chép y hệt sang `viewer_nguoi`, `viewer_dong`). Bảng 16 trạng thái là `CAM_XUC`; `taoMat(T, canh, { cam, chong })`, `chong: true` khi thân đã đặt tư thế đầu. `mat.camXuc.dat('vui', 1, { giay })`, `mat.noi.doc('...')`, `mat.nghe = 1`, `mat.nhin.khoa = [ngang, doc]`.
+- Da không nhận đèn nên nếp nhăn phải tự tính: bóng theo hình (`bong`) và nếp mảnh vẽ trong bộ đổ bóng (`nhan`).
+- Kiểm: `node cong_cu/thu_mat.js <thư mục> cam_xuc|mat|chuyen|trang|nguoi|dong [góc] [0|1]`. Luôn chụp `mat` (soi gần) với cười, giận: lỗi mí chỉ thấy khi soi gần.
+- Chưa có: tay đỡ cằm, che miệng theo bảng mẫu; khẩu hình đoán từ chữ, chưa theo tiếng thật; chưa có bản nhẹ cho cảnh đông nhân vật.

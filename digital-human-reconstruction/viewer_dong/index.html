@@ -32,6 +32,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { DongCo, xuongPhu, Q } from './dong.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { taoToc } from './toc.js';
+import { taoMat } from './bieu_cam.js';
 const $ = s => document.querySelector(s), stage = $('#stage'), msg = $('#msg');
 const VIEWS = [['Theo sau', 180], ['Trước', 0], ['Chếch', 40], ['Ngang', 90]];
 $('#views').innerHTML = VIEWS.map(([n, a]) => `<button data-a="${a}">${n}</button>`).join('');
@@ -49,7 +50,8 @@ try {
   g.scene.traverse(o => { if (!o.isMesh) return; o.frustumCulled = false; ms.push(o); tri += o.geometry.index.count / 3; const m = o.material, n = m.name; o.userData = { tex: m, n };
     if (m.map) m.map.anisotropy = r.capabilities.getMaxAnisotropy();
     if (n === 'toc') { m.transparent = true; m.alphaTest = .3; m.depthWrite = true; m.side = T.DoubleSide; o.renderOrder = 1; }
-    if (n === 'soi') { m.transparent = true; m.alphaTest = .02; m.depthWrite = false; m.side = T.DoubleSide; o.renderOrder = 2; } });
+    if (n === 'soi') { m.transparent = true; m.alphaTest = .02; m.depthWrite = false; m.side = T.DoubleSide; o.renderOrder = 2; }
+    if (n.startsWith('mat_bong')) { m.transparent = true; m.depthWrite = false; } });
   scene.add(g.scene); mid.set(0, .85, 0); c.target.copy(mid); fit(); go(25); msg.hidden = true;
   const clip = await (await fetch('clip.json')).json(), m = new DongCo(clip), DIEN = await (await fetch('dien.json')).json();
   const luoi = new T.GridHelper(24, 48, '#b9b2d6', '#d5d0e6'); luoi.position.y = .001; scene.add(luoi);
@@ -62,11 +64,11 @@ try {
   addEventListener('pointerup', e => { nut = Math.max(0, nut - 1); if (e.target !== r.domElement || Math.hypot(e.clientX - hx, e.clientY - hy) > 9 || performance.now() - ht > 450) return; const b = r.domElement.getBoundingClientRect(); ray.setFromCamera(new T.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), cam); if (ray.ray.intersectPlane(san, cham)) { if (dien) { m.x = m.P.pelvis[0]; m.z = m.P.pelvis[2]; m.yaw = Q.yawOf(m.L.pelvis); m.v = Math.min(1, m.v); tan = { t: 0, tu: chup() }; for (const s of 'lr') Object.assign(m.ch[s], { o: [0, 0], yo: 0, khoa: false, L: null, buoc: null, y: 0, yl: undefined }); dien = null; } datVong(false); den(cham.x, cham.z); } });
   const datVong = x => { vong = x; $('#vong').setAttribute('aria-pressed', x); cho = 0; };
   document.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.d) { datVong(false); m.dung(); dich.visible = false; batDau(b.dataset.d); } else if (b.dataset.a) go(+b.dataset.a + m.yaw * 180 / Math.PI); else if (b.id === 'vong') datVong(!vong); else { datVong(false); if (b.id === 'dung') { m.dung(); dich.visible = false; } if (b.id === 'quay') { m.quayVe(Q.wrap(m.yaw + Math.PI)); dich.visible = false; } if (b.id === 've') den(0, 0); } });
-  window.__go = go; window.__cam = cam; window.__m = m; window.__den = den; const st = { talk: false, smile: false };
+  window.__go = go; window.__cam = cam; window.__m = m; window.__den = den;
   // bieu cam: chop mat ngau nhien, noi thu, cuoi
   const face = ms.filter(o => o.morphTargetDictionary), now = {}, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const put = (k, v, s = 1) => { now[k] = (now[k] || 0) + (v - (now[k] || 0)) * s; face.forEach(o => { const i = o.morphTargetDictionary[k]; if (i !== undefined) o.morphTargetInfluences[i] = now[k]; }); };
-  let next = 1500, hold = null;
+  let hold = null, truoc = false; const mat = taoMat(T, g.scene, { cam, tinh: calm, chong: true }); window.__mat = mat;
   const B = {}; g.scene.traverse(o => { if (o.isBone) B[o.name] = o; });
   // ngon tay tha long: moi ngon cong nhe quanh truc doc ban tay
   for (const [s, k] of [['_l', 1], ['_r', -1]]) { ['index', 'middle', 'ring', 'pinky'].forEach((n, i) => [3, 5, 3].forEach((a, l) => { B[n + '_0' + (l + 1) + s].quaternion.setFromEuler(new T.Euler(0, 0, -k * (a + i * 1.5) * Math.PI / 180)); })); }
@@ -80,13 +82,10 @@ try {
   window.__dien = batDau;
   const toc = taoToc(T, g.scene, { ti: .97, doi: [0, 1.4765, .013], gio: calm ? 0 : 1 }); window.__toc = toc;
   const body = dt => { buoc(dt); for (const k in m.L) B[k].quaternion.fromArray(m.L[k]); B.pelvis.position.fromArray(m.P.pelvis).sub(B.Root.position); const x = xuongPhu(m.L); for (const k in x) { B[k].quaternion.fromArray(x[k].q); B[k].scale.setScalar(x[k].s); }
-    for (const s of 'lr') B['eye_' + s].quaternion.fromArray(Q.ry(m.matYaw)); bong.position.set(m.P.pelvis[0], .003, m.P.pelvis[2]); if (!m.dich) { dich.visible = false; if (vong && (cho += dt) > .8) { cho = 0; const a = Math.random() * 6.28, d = .8 + Math.random() * 1.8; den(Math.sin(a) * d, Math.cos(a) * d); } }
+    { const y = m.matYaw * 180 / Math.PI, di = !!m.dich || !!dien; mat.nhin.khoa = di ? [Math.max(-28, Math.min(28, y)), -4] : null; if (truoc && !di) mat.camXuc.dat('vui', .55, { giay: 2.5 }); truoc = di; if (!hold) mat.chay(dt); } bong.position.set(m.P.pelvis[0], .003, m.P.pelvis[2]); if (!m.dich) { dich.visible = false; if (vong && (cho += dt) > .8) { cho = 0; const a = Math.random() * 6.28, d = .8 + Math.random() * 1.8; den(Math.sin(a) * d, Math.cos(a) * d); } }
     const k = 1 - Math.exp(-dt / .35), ox = (m.P.pelvis[0] - c.target.x) * k, oz = (m.P.pelvis[2] - c.target.z) * k; c.target.y = .85; c.target.x += ox; c.target.z += oz; cam.position.x += ox; cam.position.z += oz; mid.copy(c.target); toc.chay(dt); };
   window.__ms = ms; window.__B = B; window.__body = body;
-  const act = t => { let b = 0; if (t > next + 220) next = t + 2200 + Math.random() * 3000; else if (t > next && !calm) b = Math.sin((t - next) / 220 * Math.PI);
-    put('eyeBlink_L', b); put('eyeBlink_R', b); const s = t / 1000, a = st.talk ? 1 : 0, w = Math.max(0, Math.sin(s * 9) * .6 + Math.sin(s * 14.3) * .4);
-    put('jawOpen', a * w * .38, .4); put('funnel', a * Math.max(0, Math.sin(s * 5.1)) * .4, .3); put('stretch', a * Math.max(0, Math.sin(s * 6.7 + 2)) * .3, .3); put('smile', st.smile ? .75 : a * .1, .12); put('browUp', a * Math.max(0, Math.sin(s * 1.3)) * .35, .1); };
   window.__set = o => { hold = o; }; let n = 0, t0 = performance.now(), tr = t0; window.__dung = false;
-  r.setAnimationLoop(() => { if (hold) for (const k in hold) put(k, hold[k]); else act(performance.now()); { const q = performance.now(); if (!window.__dung) body((q - tr) / 1000); tr = q; } c.update(); r.render(scene, cam); n++; const t = performance.now(); if (t - t0 > 1000) { $('#stat').textContent = `${tri.toLocaleString('vi-VN')} tam giác, ${Math.round(n * 1000 / (t - t0))} hình/giây`; n = 0; t0 = t; } });
+  r.setAnimationLoop(() => { if (hold) for (const k in hold) put(k, hold[k]); { const q = performance.now(); if (!window.__dung) body((q - tr) / 1000); tr = q; } c.update(); r.render(scene, cam); n++; const t = performance.now(); if (t - t0 > 1000) { $('#stat').textContent = `${tri.toLocaleString('vi-VN')} tam giác, ${Math.round(n * 1000 / (t - t0))} hình/giây`; n = 0; t0 = t; } });
 } catch (e) { msg.hidden = false; msg.textContent = 'Không mở được mô hình 3D: ' + e.message; }
 </script></body></html>
