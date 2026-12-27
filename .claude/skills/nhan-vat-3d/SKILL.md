@@ -26,7 +26,9 @@ Khi chưa sửa gì, `~/.nhan-vat/b/sk.glb` phải giống hệt `viewer_nguoi/n
 ## Bản đồ
 | Việc | Tệp |
 |---|---|
-| Đầu, tóc, biểu cảm | `t1_face/` -> `viewer_dau/dau.glb` |
+| Đầu, tóc, biểu cảm | `t1_face/` -> `viewer_dau/dau.glb` (`DAU=1 bash cong_cu/dung_lai.sh`) |
+| Mí mắt, môi khớp mốc ảnh; chân tóc, lỗ mũi | `t1_face/mat_mieng.py`, `t1_face/mep_toc.py` |
+| Chụp cận cảnh đầu, thân | `cong_cu/can_dau.js` (`LOAI=than` cho thân) |
 | Thân theo bóng ảnh | `body/nen.py`, `body/than.py` |
 | Bàn tay theo mốc khớp ngón | `body/ban_tay.py` |
 | Màu, giày, nối cổ, ghi GLB | `body/xuat.py` |
@@ -50,6 +52,11 @@ Trục: Python x = trái nhân vật, y < 0 là phía trước, z lên. GLB: y l
 | Tay bẹt, ngón xoè | Xoay cả ngón như một khối | Đặt từng khớp ngón theo mốc ảnh trước + nghiêng |
 | Bản nắn tự động méo ngón, ngực | Chỉ tối ưu viền, không phạt giãn da | Phạt giãn và lật mặt, khoá ngón tay, giữ 20% viền để chấm |
 | Tay chìm vào đùi | Thân to ra nhưng góc tay ở trang xem giữ nguyên | Sau khi đổi dáng, soi lại mọi động tác |
+| Hở khoé mắt, tròng mắt dính lên mí | Cầu mắt nhỏ hơn khe mí, mí dưới bị gập khi khớp | Dựng lại mí từ lưới gốc, đặt vòng mí trùng mốc ảnh, cầu mắt bầu dục |
+| Vệt sáng giữa hai môi | Môi hở khoảng 1 mm, lộ răng | Khép môi trên và dưới theo đường giữa |
+| Chân tóc rách, trán như đội mũ | Mép lấy thẳng từ độ tối ảnh | Làm mượt mép, tô da mờ dần theo chiều sợi. Gắn thẻ sợi ngắn trông như lông mi giả, đã bỏ |
+| Cạp quần, gấu áo răng cưa | Ranh vải theo điểm ảnh | `mep_vai`: đường cong mượt quanh eo |
+| Lòng bàn tay nâu | Nhân hai lớp bóng | Giảm bóng trong `xuat.py` |
 | Loang da, cổ lệch màu | Bóng đổ in trong ảnh, mỗi ảnh một tông | Cân tông theo từng lớp da, áo, quần |
 
 ## Kaggle
@@ -67,4 +74,4 @@ Trục: Python x = trái nhân vật, y < 0 là phía trước, z lên. GLB: y l
 Xin đủ ảnh ngay từ đầu, cùng người, cùng ánh sáng phẳng, nền trơn: mặt trước, nghiêng, chếch, sau gáy; toàn thân trước, nghiêng, sau, tay hơi dang; **thêm cận cảnh bàn tay và giày** (nhân vật này thiếu nên tay chỉ cao khoảng 100 px). Thứ tự: đầu -> thân -> tay -> màu -> xương phụ -> soi squat, giơ tay, cầm tạ -> động tác. Các toạ độ mốc trong `than.py`, `ban_tay.py`, `xuat.py` là riêng của nhân vật này, phải đọc lại từ ảnh mới; chưa tự động hoá phần này.
 
 ## Còn tồn
-Vệt sáng dưới tai; mũi giày hơi rách; ngón tay chạm hông khi chạy vòng; khuỷu hơi gãy khi giơ tay; ánh sáng in sẵn trong màu; 177.808 tam giác, iPhone khoảng 30 hình/giây, chưa có bản nhẹ. Chưa làm: đi tới bàn, kéo ghế, ngồi, cầm cốc uống nước; bộ não hiểu câu lệnh.
+Lỗ mũi còn phẳng khi nhìn sát từ dưới; tóc giữa hai bên đầu và búi là vẽ, không có trong ảnh; mũi giày hơi rách; ngón tay chạm hông khi chạy vòng; khuỷu hơi gãy khi giơ tay; ánh sáng in sẵn trong màu; 177.808 tam giác, iPhone khoảng 30 hình/giây, chưa có bản nhẹ. Chưa làm: đi tới bàn, kéo ghế, ngồi, cầm cốc uống nước; bộ não hiểu câu lệnh.

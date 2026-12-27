@@ -5,7 +5,7 @@ def remap(im, x, y, it=1, b=0, bm=cv2.BORDER_CONSTANT):
     n = x.size; w = 1024; h = -(-n//w); f = lambda a: np.pad(np.asarray(a, np.float32).ravel(), (0, h*w-n)).reshape(h, w); o = cv2.remap(im, f(x), f(y), it, borderMode=bm, borderValue=b); return o.reshape(h*w, *o.shape[2:])[:n]
 V, T, L_, Nn = build(); isS = L_[T[:, 0]] > .5; TS, TK = T[isS], T[~isS]
 def warp(v):
-    src, dst = (q['LF'], RL) if v == 'front' else (q['LQ'], RQ); k = [i for i in range(468) if i not in FOREH]; rb = RBFInterpolator(src[k], (dst-src)[k], neighbors=60, smoothing=30, kernel='thin_plate_spline')
+    src, dst = (q['LF'].copy(), RL) if v == 'front' else (q['LQ'], RQ); src[EYEI] = dst[EYEI] if v == 'front' else src[EYEI]; k = [i for i in range(468) if i not in FOREH]; rb = RBFInterpolator(src[k], (dst-src)[k], neighbors=60, smoothing=30, kernel='thin_plate_spline')
     g = np.stack(np.meshgrid(np.linspace(0, SZ, 100), np.linspace(0, SZ, 100)), -1).reshape(-1, 2); r_ = np.min(np.linalg.norm(g[:, None]-src[k][None], axis=2), 1); o = rb(g)*np.exp(-(np.maximum(r_-20, 0)/60)**2)[:, None]; return cv2.resize(o.clip(-25, 25).reshape(100, 100, 2).astype(np.float32), (1254, 1254))
 raw = {}
 def soft(v):

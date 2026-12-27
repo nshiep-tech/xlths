@@ -38,7 +38,7 @@ def fixear(X):
     """nan vanh tai ve dung vi tri, kich thuoc trong anh nghieng (moc tuong ung luoi -> anh, o cat 520,400 phong 2 lan)"""
     a = np.array([(240, 198), (340, 255), (382, 340), (355, 430), (270, 500), (160, 552), (85, 515), (140, 432), (165, 370), (185, 215), (282, 380), (225, 235)], float); b = np.array([(345, 126), (420, 180), (442, 260), (410, 360), (320, 455), (240, 499), (193, 462), (215, 385), (238, 318), (275, 155), (358, 300), (330, 168)], float)
     t = np.linspace(0, 2*np.pi, 16, endpoint=False); ring = np.c_[260+270*np.cos(t), 350+300*np.sin(t)]; rb = RBFInterpolator(np.vstack([a, ring]), np.vstack([b-a, ring*0]), kernel='thin_plate_spline', smoothing=2); sg = np.where(X[:, 0] < 0, -1., 1.); P = proj(X*np.c_[sg, sg*0+1, sg*0+1], PO['left'])[0]; p = (P-[520, 400])*2; r = np.hypot((p[:, 0]-260)/270, (p[:, 1]-350)/300); s = (r < 1) & (np.abs(X[:, 0]) > .045); d = np.zeros_like(p); d[s] = rb(p[s])/2/PO['left'][5]; O = X.copy(); O[:, 1] += d[:, 0]; O[:, 2] -= d[:, 1]; return O
-X = fixear(fixneck(X)); X0_ = X
+X = fixear(fixneck(X)); import mat_mieng; from skin import FM; X = mat_mieng.sua(X, FV[~FM], eL, eR, proj, PO['front']); X0_ = X
 zpx = lambda y: C1[2]-(y-proj(C1[None], PO['left'])[0][0, 1])/PO['left'][5]
 def polar(v, cut=None):
     """ban kinh bong theo goc nang (met), trong mat phang anh"""
@@ -65,20 +65,20 @@ def shell(nu=200, nv=140):
     k = np.maximum(k, ss(-.1, .3, st)*(ct**2*ss(zpx(480), zpx(640), z)+st**2*ss(zpx(715), zpx(775), z))); 
     V0 = C1+np.stack([r*np.cos(E_)*ct, r*np.cos(E_)*st, r*np.sin(E_)], -1); P0 = proj((V0*np.where(V0[..., :1] < 0, -1, 1)*[1, 0, 0]+V0*[0, 1, 1]).reshape(-1, 3), PO['left'])[0].reshape(*r.shape, 2); ee = np.hypot((P0[..., 0]-690)/95, (P0[..., 1]-560)/135)
     k = np.maximum(k, ss(1.2, .85, ee)*ss(.35, .7, np.abs(ct)))       # quanh tai: toc om sat da dau, tai nho qua lop toc
-    r = np.where(rs > .03, r*(1-k)+np.minimum(r, rs+.003-.0025*ss(1.15, .85, ee))*k, r); V = C1+np.stack([r*np.cos(E_)*ct, r*np.cos(E_)*st, r*np.sin(E_)], -1); i = np.arange(nu*nv).reshape(nv, nu); a, b, c, d = i[:-1], np.roll(i, -1, 1)[:-1], np.roll(i, -1, 1)[1:], i[1:]
+    r = np.where(rs > .03, r*(1-k)+np.minimum(r, rs+.003-.0042*ss(1.02, .78, ee))*k, r); r = gaussian_filter(r, 1.6, mode=('nearest', 'wrap')); V = C1+np.stack([r*np.cos(E_)*ct, r*np.cos(E_)*st, r*np.sin(E_)], -1); i = np.arange(nu*nv).reshape(nv, nu); a, b, c, d = i[:-1], np.roll(i, -1, 1)[:-1], np.roll(i, -1, 1)[1:], i[1:]
     return V.reshape(-1, 3), np.vstack([np.stack([a, b, c], -1).reshape(-1, 3), np.stack([a, c, d], -1).reshape(-1, 3)])
 def bun():
     u, v = np.meshgrid(np.linspace(0, 2*np.pi, 48, endpoint=False), np.linspace(-np.pi/2, np.pi/2, 28)); from look_geo import unproj; c = unproj(PO['left'], 1048., 360., 0.); c[0] = 0; k = PO['left'][5]; dy, dz = np.cos(v)*np.sin(u), np.sin(v); an = np.arctan2(dz*222, dy*112); m = fg('left').copy(); m[:, :940] = 0; ra = np.linspace(-np.pi, np.pi, 181); R_ = []
     for a_ in ra:
         t = np.arange(20, 260.); x_, y_ = 1048+t*np.cos(a_), 360-t*np.sin(a_); ok = (x_ < 1254) & (y_ > 0); hit_ = np.where(m[y_[ok].astype(int), x_[ok].astype(int)])[0]; e0 = 1/np.hypot(np.cos(a_)/112, np.sin(a_)/222); R_.append((t[hit_[-1]] if len(hit_) else e0)/e0 if np.cos(a_) > -.55 else 1)
-    f_ = np.interp(an, ra, gaussian_filter1d(R_, 3.5, mode='wrap')).clip(.6, 1.25); lob = 1-.0*u; V = c+np.stack([np.cos(v)*np.cos(u)*.060*(.55+.45*f_), dy*112/k*f_, dz*222/k*f_], -1); i = np.arange(48*28).reshape(28, 48); a, b, c_, d = i[:-1], np.roll(i, -1, 1)[:-1], np.roll(i, -1, 1)[1:], i[1:]
+    f_ = np.interp(an, ra, gaussian_filter1d(R_, 9, mode='wrap')).clip(.6, 1.25); lob = 1-.0*u; V = c+np.stack([np.cos(v)*np.cos(u)*.060*(.55+.45*f_), dy*112/k*f_, dz*222/k*f_], -1); i = np.arange(48*28).reshape(28, 48); a, b, c_, d = i[:-1], np.roll(i, -1, 1)[:-1], np.roll(i, -1, 1)[1:], i[1:]
     return V.reshape(-1, 3), np.vstack([np.stack([a, b, c_], -1).reshape(-1, 3), np.stack([a, c_, d], -1).reshape(-1, 3)])
 def vnorm(V, T):
     fn = np.cross(V[T[:, 1]]-V[T[:, 0]], V[T[:, 2]]-V[T[:, 0]]); o = np.zeros_like(V); [np.add.at(o, T[:, i], fn) for i in range(3)]; return un(o)
 def build():
     TF = np.vstack([FV[:, [0, 1, 2]], FV[:, [0, 2, 3]]]); parts = [(X, TF, 0)]
     for e in (eL, eR):                                  # cau mat
-        c = (X[e].max(0)+X[e].min(0))/2; r = np.ptp(X[e][:, 0])/2*1.02; Vb, Tb = sphere(); parts.append((c+Vb*r, Tb, 0))
+        Vb, Tb = sphere(); parts.append((mat_mieng.cau(X, e)+Vb*mat_mieng.CAU, Tb, 0))
     Vs, Ts = shell(); parts.append((Vs, Ts, 1)); Vb, Tb = bun(); parts.append((Vb, Tb, 1)); o = 0; Vv, Tt, L_, Nn = [], [], [], []
     for V, T, l in parts:
         n = vnorm(V, T); n = n if (n*(V-V.mean(0))).sum(1).mean() > 0 else -n; Vv.append(V); Tt.append(T+o); L_.append(np.full(len(V), l)); Nn.append(n); o += len(V)
