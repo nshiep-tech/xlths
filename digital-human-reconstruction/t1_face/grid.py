@@ -82,7 +82,7 @@ def vnorm(V, T):
 def build():
     TF = np.vstack([FV[:, [0, 1, 2]], FV[:, [0, 2, 3]]]); parts = [(X, TF, 0)]
     for e in (eL, eR):                                  # cau mat
-        Vb, Tb = sphere(); parts.append((mat_mieng.cau(X, e)+Vb*mat_mieng.CAU, Tb, 0))
+        Vb, Tb = sphere(); parts.append((mat_mieng.cau(X, e)+(Vb*mat_mieng.CAU)@mat_mieng.xoay(np.sign(X[e][:, 0].mean())), Tb, 0))
     Vs, Ts = shell(); parts.append((Vs, Ts, 1)); Vb, Tb = bun(); parts.append((Vb, Tb, 1)); o = 0; Vv, Tt, L_, Nn = [], [], [], []
     for V, T, l in parts:
         n = vnorm(V, T); n = n if (n*(V-V.mean(0))).sum(1).mean() > 0 else -n; Vv.append(V); Tt.append(T+o); L_.append(np.full(len(V), l)); Nn.append(n); o += len(V)

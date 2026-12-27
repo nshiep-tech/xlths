@@ -37,6 +37,7 @@ Khi chưa sửa gì, `~/.nhan-vat/b/sk.glb` phải giống hệt `viewer_nguoi/n
 | Màu, giày, nối cổ, ghi GLB | `body/xuat.py` |
 | Xương phụ, trọng số hông, nách | `chuyen_dong/xuong_phu.py` |
 | Hình sửa nách khi giơ tay | `chuyen_dong/sua_khop.py` |
+| Tóc mềm theo chuyển động: gắn xương, chạy lò xo, thử | `chuyen_dong/xuong_toc.py`, `viewer_dau/toc.js` (chép y hệt sang hai trang kia), `cong_cu/thu_toc.js` |
 | Tự nắn thân theo viền ảnh | `tinh_chinh/` |
 | Đi, dừng, quay | `viewer_dong/dong.js`, `chuyen_dong/clip.py` |
 | Chạy, nhảy học bằng vật lý | `huan_luyen/`, `ra_web.py` -> `viewer_dong/dien.json` |
@@ -63,6 +64,10 @@ Trục: Python x = trái nhân vật, y < 0 là phía trước, z lên. GLB: y l
 | Lông mi in bẹt khi nhìn từ trên | Lông mi nằm trong màu da mí | Làm nhạt phần in, thêm sợi 3D đi theo mí |
 | Hai lớp da chồng ở cổ | Dịch cả vùng nối đầu với thân | `grid.py` tắt dần phép dịch trước chỗ nối |
 | Lòng bàn tay nâu | Nhân hai lớp bóng | Giảm bóng trong `xuat.py` |
+| Mắt méo khi nhìn nghiêng | Khoé ngoài mắt nằm quá gần mặt phẳng trước (3 mm, ảnh nghiêng đo được 14,5 mm) | `mat_mieng.py`: cầu mắt gần tròn, lùi khoé ngoài và thái dương (`LUI`, `RONG`) |
+| Lỗ mũi thành mảng phẳng | Bóng lỗ mũi in trong ảnh lệch với lỗ thật | `lo_mui`: xoá bóng in, tô tối theo độ kín của khối |
+| Răng, vạch tối in trên môi khi há miệng | Khe môi trong ảnh bị chiếu lên môi | `vet_moi`: lấy vân môi thật phản chiếu qua mép |
+| Tóc xoắn, bay ngược khi đi, chạy | Lực lò xo yếu so với quán tính, clip có giật nhỏ giữa khung hình | `toc.js`: khung tham chiếu bám đầu có trễ, tăng cản, giới hạn góc từng đốt (`VRMSpringBoneLimitCone`) |
 | Loang da, cổ lệch màu | Bóng đổ in trong ảnh, mỗi ảnh một tông | Cân tông theo từng lớp da, áo, quần |
 
 ## Kaggle
@@ -72,7 +77,7 @@ Trục: Python x = trái nhân vật, y < 0 là phía trước, z lên. GLB: y l
 
 ## Quy định của dự án
 - Không tự đổi khuôn mặt, tóc, màu đồ. Không gọi phần suy diễn là sự thật. Không nói "giống 95%" khi không đo được.
-- Không dùng dịch vụ trả phí khi chưa được duyệt; chỉ tài sản dùng được cho sản phẩm thương mại (không LaFAN1, AMASS, nvdiffrast). Ghi công CMU Mocap (NSF EIA-0196217).
+- Không dùng dịch vụ trả phí khi chưa được duyệt; chỉ tài sản dùng được cho sản phẩm thương mại (không LaFAN1, AMASS, nvdiffrast). Thư viện tóc @pixiv/three-vrm-springbone 3.7.0 (MIT). Ghi công CMU Mocap (NSF EIA-0196217).
 - Không sửa ảnh gốc `t1_face/ref/`. Không đụng các bài DSP Lab ở gốc kho.
 - Trang xem: nền sáng, tên NGUYỄN SỸ HIỆP và tên trường ở đầu trang, chạy tốt trên Safari iPhone và máy tính.
 
@@ -80,4 +85,4 @@ Trục: Python x = trái nhân vật, y < 0 là phía trước, z lên. GLB: y l
 Xin đủ ảnh ngay từ đầu, cùng người, cùng ánh sáng phẳng, nền trơn: mặt trước, nghiêng, chếch, sau gáy; toàn thân trước, nghiêng, sau, tay hơi dang; **thêm cận cảnh bàn tay và giày** (nhân vật này thiếu nên tay chỉ cao khoảng 100 px). Thứ tự: đầu -> thân -> tay -> màu -> xương phụ -> soi squat, giơ tay, cầm tạ -> động tác. Các toạ độ mốc trong `than.py`, `ban_tay.py`, `xuat.py` là riêng của nhân vật này, phải đọc lại từ ảnh mới; chưa tự động hoá phần này.
 
 ## Còn tồn
-Lỗ mũi còn phẳng khi nhìn sát từ dưới; tóc giữa hai bên đầu và búi là vẽ, không có trong ảnh; mũi giày hơi rách; ngón tay chạm hông khi chạy vòng; khuỷu hơi gãy khi giơ tay; ánh sáng in sẵn trong màu; 177.808 tam giác, iPhone khoảng 30 hình/giây, chưa có bản nhẹ. Chưa làm: đi tới bàn, kéo ghế, ngồi, cầm cốc uống nước; bộ não hiểu câu lệnh.
+Lòng mũi còn một màu, viền gắt khi nhìn sát từ dưới; nón giới hạn làm đuôi tóc hay chạm mức 22 độ khi chạy; mái và búi tóc không động; tóc giữa hai bên đầu và búi là vẽ, không có trong ảnh; mũi giày hơi rách; ngón tay chạm hông khi chạy vòng; khuỷu hơi gãy khi giơ tay; ánh sáng in sẵn trong màu; 177.808 tam giác, iPhone khoảng 30 hình/giây, chưa có bản nhẹ. Chưa làm: đi tới bàn, kéo ghế, ngồi, cầm cốc uống nước; bộ não hiểu câu lệnh.

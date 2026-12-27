@@ -15,7 +15,7 @@ nav{background:#fff;padding:10px 12px calc(10px + env(safe-area-inset-bottom));d
 button{min-height:44px;padding:0 9px;border:1px solid #c9c4dc;border-radius:8px;background:#fff;color:#1d2433;font:inherit;font-size:15px;cursor:pointer}
 button[aria-pressed=true]{background:#dcd5f7;border-color:#6c5bb8}button:focus-visible{outline:3px solid #6c5bb8;outline-offset:1px}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script></head>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/","@pixiv/three-vrm-springbone":"https://cdn.jsdelivr.net/npm/@pixiv/three-vrm-springbone@3.7.0/lib/three-vrm-springbone.module.min.js"}}</script></head>
 <body>
 <header><b>NGUYỄN SỸ HIỆP</b><span>Trường Đại học Công nghệ Thông tin và Truyền thông, Đại học Thái Nguyên</span></header>
 <main id="stage"><div id="msg" role="status">Đang tải mô hình…</div><div id="stat"></div></main>
@@ -28,6 +28,7 @@ button[aria-pressed=true]{background:#dcd5f7;border-color:#6c5bb8}button:focus-v
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { taoToc } from './toc.js';
 const $ = s => document.querySelector(s), stage = $('#stage'), msg = $('#msg');
 const MOVES = [['Đứng', 'stand'], ['Squat', 'squat'], ['Giơ tay', 'raise'], ['Nâng tạ', 'curl']];
 const VIEWS = [['Phải', -90], ['Chếch', -45], ['Trước', 0], ['Chếch', 45], ['Trái', 90], ['Sau', 180]];
@@ -80,11 +81,12 @@ try {
     for (const e of ['_l', '_r']) { for (const k of ['thigh', 'calf', 'upperarm', 'lowerarm']) { const j = B[k + e], p = B[k + '_half' + e]; p.quaternion.identity().slerp(j.quaternion, .5); p.scale.setScalar(1 / Math.cos(Math.acos(Math.min(1, Math.abs(j.quaternion.w))) / 2)); } B['lowerarm_twist' + e].quaternion.identity().slerp(B['hand' + e].quaternion, .5); put('vai' + e, u ** 1.5); }
     bells.forEach(b => { b.visible = h > .25; });
     root.position.copy(home); root.updateMatrixWorld(true); B.foot_l.getWorldPosition(v).sub(rest.foot_l); root.position.y -= v.y; root.position.z -= v.z; };
+  const toc = taoToc(T, g.scene, { ti: .97, doi: [0, 1.4765, .013], gio: calm ? 0 : 1 }); let tr = performance.now(); window.__toc = toc;
   window.__ms = ms; window.__B = B; window.__pose = p => { pose = p; };
   const act = t => { let b = 0; if (t > next + 220) next = t + 2200 + Math.random() * 3000; else if (t > next && !calm) b = Math.sin((t - next) / 220 * Math.PI);
     put('eyeBlink_L', b); put('eyeBlink_R', b); const s = t / 1000, a = st.talk ? 1 : 0, w = Math.max(0, Math.sin(s * 9) * .6 + Math.sin(s * 14.3) * .4);
     put('jawOpen', a * w * .38, .4); put('funnel', a * Math.max(0, Math.sin(s * 5.1)) * .4, .3); put('stretch', a * Math.max(0, Math.sin(s * 6.7 + 2)) * .3, .3); put('smile', st.smile ? .75 : a * .1, .12); put('browUp', a * Math.max(0, Math.sin(s * 1.3)) * .35, .1); };
   window.__set = o => { hold = o; }; let n = 0, t0 = performance.now();
-  r.setAnimationLoop(() => { if (hold) for (const k in hold) put(k, hold[k]); else act(performance.now()); body(performance.now()); c.update(); r.render(scene, cam); n++; const t = performance.now(); if (t - t0 > 1000) { $('#stat').textContent = `${tri.toLocaleString('vi-VN')} tam giác, ${Math.round(n * 1000 / (t - t0))} hình/giây`; n = 0; t0 = t; } });
+  r.setAnimationLoop(() => { if (hold) for (const k in hold) put(k, hold[k]); else act(performance.now()); body(performance.now()); { const q = performance.now(); toc.chay((q - tr) / 1000); tr = q; } c.update(); r.render(scene, cam); n++; const t = performance.now(); if (t - t0 > 1000) { $('#stat').textContent = `${tri.toLocaleString('vi-VN')} tam giác, ${Math.round(n * 1000 / (t - t0))} hình/giây`; n = 0; t0 = t; } });
 } catch (e) { msg.hidden = false; msg.textContent = 'Không mở được mô hình 3D: ' + e.message; }
 </script></body></html>

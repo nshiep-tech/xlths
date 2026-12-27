@@ -25,6 +25,15 @@ def mep(a, pos, m, C1, B):
 def toi_da(o, pos, m, D, C1, B, ee):
     """da duoi toc va sat chan toc: toi dan theo tung soi, khong con ranh da sang / toc den. D: diem day tren mang toc"""
     p = pos[m]; d = cKDTree(D).query(p, workers=-1, distance_upper_bound=.02)[0]; d = np.minimum(d, 1); th, _ = cuc(p, C1, B); ph = goc(p); L = (.0052+.0010*nhieu(th, 420, 4)+.0016*nhieu(th, 1700, 5)).clip(.003, .0095); k = np.maximum(s01(.0034, .0012, d)*.9, s01(L+.0015, .0015, d)*.5)*s01(.86, 1.02, ee(p))*np.where(ph < 40, .85, 1); q = o[m]; o = o.copy(); o[m] = q*(1-k[:, None])+np.array([27, 24, 30])*k[:, None]; return o
-def lo_mui(o, m, kin, sau=(66, 66, 116)):
-    """kin: do thoang tai tung diem mau (chi vung mui, noi khac = 1)"""
-    w = m.astype(np.float32); kin = cv2.GaussianBlur(kin.astype(np.float32)*w, (0, 0), 10)/np.maximum(cv2.GaussianBlur(w, (0, 0), 10), 1e-3); k = (s01(.62, .10, kin)*m)[..., None]*.86; g = np.array(sau)*(.42+.95*s01(.05, .55, kin))[..., None]; return o*(1-k)+np.minimum(o, g)*k
+def lo_mui(o, m, kin, pos):
+    """long mui: toi dan theo do kin cua khoi 3D (kin: 0 kin, 1 thoang), khong dung bong mui in san trong anh vi no lech voi lo that"""
+    w = (np.hypot(pos[..., 0]/.021, (pos[..., 2]+.001)/.0125) < 1)*(pos[..., 1] < -.085)*m; o = o.astype(np.float32); c = cv2.morphologyEx(o, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (45, 45))); c = cv2.GaussianBlur(c, (0, 0), 9); w1 = cv2.GaussianBlur((w*s01(6, 20, (c-o).mean(2))).astype(np.float32), (0, 0), 4)[..., None]; o = o*(1-w1)+c*w1
+    k = s01(.66, .16, kin)[..., None]*m[..., None]; g = np.array([44, 42, 74])+np.array([76, 80, 132])*s01(.02, .50, kin)[..., None]; return o*(1-k)+np.minimum(o, g)*k
+def vet_moi(o, pos, m, duoi, proj, p, RL, im):
+    """vach toi va cham rang giua hai moi trong anh bi in len moi: phan moi khuat sau vach lay van moi that, phan chieu qua mep, toi dan vao trong.  duoi: 1 = moi duoi (di theo ham), 0 = moi tren"""
+    Q = proj(pos.reshape(-1, 3), p)[0]; ix = [78, 191, 80, 81, 82, 13, 312, 311, 310, 415, 308]; a = RL[ix]; b = RL[[78, 95, 88, 178, 87, 14, 317, 402, 318, 324, 308]]; j = np.argsort(a[:, 0]); x0, x1 = a[:, 0].min(), a[:, 0].max(); x, y = Q[:, 0], Q[:, 1]; t = np.clip((x-x0)/(x1-x0), 0, 1); le = 6.5*np.clip(np.sin(np.pi*t), 0, 1)**.5
+    yu, yl = np.interp(x, a[j, 0], a[j, 1])-le, np.interp(x, b[j, 0], b[j, 1])+le; d = duoi.ravel() > .5; s = np.where(d, yl-y, y-yu); cao = np.minimum(np.abs(s), 1.5+11*np.sin(np.pi*t)**.7); my = np.where(d, yl+cao, yu-cao); f = lambda q: q.reshape(m.shape).astype(np.float32); c = cv2.remap(im.astype(np.float32), f(x), f(my), cv2.INTER_CUBIC)
+    w = f(s01(-2.5, 1.5, s)*s01(26, 22, np.abs(s))*s01(x0-1, x0+9, x)*s01(x1+1, x1-9, x))*(pos[..., 1] < -.06)*(np.abs(pos[..., 2]+.047) < .02)*m; k = f(1-.62*s01(1, 15, s)); c = c*np.stack([k**1.15, k**1.15, k], -1); w = w[..., None]; return o*(1-w)+c*w
+def trong_mieng(o, pos, m):
+    """mang trong khoang mieng (thuoc manh UV cua co) von bi to mau da: to do sam, cang sau cang toi"""
+    k = (s01(.052, .046, np.abs(pos[..., 0])+.6*np.maximum(pos[..., 1]+.03, 0))*s01(.004, -.002, pos[..., 1])*s01(-.088, -.084, pos[..., 2])*s01(.022, .016, pos[..., 2])*m)[..., None]; t = s01(-.095, -.055, pos[..., 1])[..., None]; return o*(1-k)+(np.array([74, 66, 142])*(1-t)+np.array([20, 16, 40])*t)*k

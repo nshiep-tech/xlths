@@ -6,8 +6,14 @@ from scipy.sparse.csgraph import connected_components, dijkstra
 from scipy.spatial import cKDTree
 from fit import B, RL, EYEI, C0, DIST
 ss = lambda a, b, x: (lambda t: t*t*(3-2*t))(np.clip((x-a)/(b-a), 0, 1))
-CAU = np.array([.0188, .0162, .0165])                                       # ban truc cau mat (m): rong ngang hon khe mi de khong ho khoe ngoai
-def cau(X, e): c = (X[e].max(0)+X[e].min(0))/2; f = c[1]-np.ptp(X[e][:, 0])/2*1.02; return np.array([c[0]*1.035, f+CAU[1], c[2]])   # giu nguyen diem truoc nhat
+CAU = np.array([.0149, .0149, .0128])                                       # ban truc cau mat (m)
+XOAY = np.radians(0)                                                        # xoay mat cau ra ngoai: duoi mat lui sau nhu trong anh nghieng (khoang 12 mm)
+def cau(X, e): c = (X[e].max(0)+X[e].min(0))/2; f = c[1]-np.ptp(X[e][:, 0])/2*1.02; return np.array([c[0]-np.sign(c[0])*.0008, f+np.hypot(CAU[0]*np.sin(XOAY), CAU[1]*np.cos(XOAY)), c[2]])   # giu nguyen diem truoc nhat
+def xoay(sg): c, s = np.cos(XOAY), np.sin(XOAY)*sg; return np.array([[c, s, 0], [-s, c, 0], [0, 0, 1]])   # cot dia phuong -> the gioi (hang), sg = +1 mat trai
+def mat_truoc(dx, dz, sg):
+    """y (so voi tam) cua mat truoc cau tai do lech ngang dx, doc dz"""
+    c, s = np.cos(XOAY), np.sin(XOAY)*sg; a2, b2 = CAU[0]**2, CAU[1]**2; A = s*s/a2+c*c/b2; B_ = dx*c*(-s)/a2+dx*s*c/b2; C_ = (dx*c)**2/a2+(dx*s)**2/b2+dz**2/CAU[2]**2-1
+    return (-B_-np.sqrt(np.maximum(B_**2-A*C_, 0)))/A
 def vong(F, n):
     """cac vong dinh quanh lo mat trai, mat phai, mieng: khoang cach (so canh) toi mep lo"""
     E = np.sort(np.vstack([F[:, [i, (i+1) % 4]] for i in range(4)]), 1); E = E[E[:, 0] != E[:, 1]]; u, c = np.unique(E, axis=0, return_counts=True); g = lambda e: sp.coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), (n, n)).tocsr()
@@ -16,6 +22,10 @@ def vong(F, n):
         v = np.where(l == i)[0]
         if len(v) < 150: o.append((B[v, 0].mean(), dijkstra(A, False, v, unweighted=True, min_only=True)))
     m = {}; [m.__setitem__('mieng' if abs(x) < .01 else 'trai' if x > 0 else 'phai', d) for x, d in o]; return m
+LUI, RONG = .0110, .0170                                                    # vung duoi mat: lui sau toi da, ban kinh (m), do tu anh nghieng
+def lui_duoi_mat(X, e):
+    """hoc mat phia ngoai va dau thai duong lui sau: luoi goc phang hon anh nghieng"""
+    c = (X[e].max(0)+X[e].min(0))/2; g = np.array([c[0]+np.sign(c[0])*.0175, c[2]]); r = np.hypot(X[:, 0]-g[0], (X[:, 2]-g[1])*.85); O = X.copy(); O[:, 1] += LUI*np.exp(-(r/RONG)**2)*(X[:, 1] < -.02); O[e] = X[e]; return O
 def len_anh(proj, p, P, y):
     """diem 3D co do sau y, chieu dung vao diem anh P"""
     X = np.c_[np.zeros(len(P)), y, np.zeros(len(P))]
@@ -27,8 +37,8 @@ def mat(X, d, e, g, proj, p):
     b = B[r]; l, h = b[:, 0].argmin(), b[:, 0].argmax(); s = (b[:, 0]-b[l, 0])/(b[h, 0]-b[l, 0]); tren = b[:, 2] > b[l, 2]+(b[h, 2]-b[l, 2])*s
     x = t[i, 0]+s*(t[j, 0]-t[i, 0]); P = np.c_[x, np.where(tren, np.interp(x, up[:, 0], up[:, 1]), np.interp(x, lo[:, 0], lo[:, 1]))]
     c = cau(X, e); y = Y[r, 1]
-    for _ in range(4): Q = len_anh(proj, p, P, y); m = 1-((Q[:, 0]-c[0])/CAU[0])**2-((Q[:, 2]-c[2])/CAU[2])**2; y = np.minimum(c[1]-CAU[1]*np.sqrt(np.maximum(m, 0))-.0005, Y[r, 1]+.004)
-    D = Q-Y[r]; dd, ii = cKDTree(Y[r]).query(Y[near], 6); w = 1/(dd+3e-4)**2; w /= w.sum(1)[:, None]; dv = (D[ii]*w[..., None]).sum(1); Z = Y[near]+dv*np.exp(-(np.maximum(dd[:, 0]-.001, 0)/.0055)**2)[:, None]; dn = d[near]
+    for _ in range(4): Q = len_anh(proj, p, P, y); y = np.minimum(c[1]+mat_truoc(Q[:, 0]-c[0], Q[:, 2]-c[2], np.sign(c[0]))-.0009, Y[r, 1]+.014)
+    D = Q-Y[r]; dd, ii = cKDTree(Y[r]).query(Y[near], 6); w = 1/(dd+3e-4)**2; w /= w.sum(1)[:, None]; dv = (D[ii]*w[..., None]).sum(1); Z = Y[near]+dv*np.exp(-(np.maximum(dd[:, 0]-.001, 0)/(.0055+.0045*ss(.002, .014, (Y[near][:, 0]-c[0])*np.sign(c[0]))))**2)[:, None]; dn = d[near]
     ins = dn < 2; Z[ins] = Y[near][ins]+dv[ins]; Z[ins, 1] += .0012*(2-dn[ins])                             # mep trong: giau sau mat cau
     a = ss(11.5, 7, dn)[:, None]; O[near] = X[near]*(1-a)+Z*a; print('mi mat: doi mm tb/max', (np.linalg.norm(D, axis=1).mean()*1e3).round(2), (np.linalg.norm(D, axis=1).max()*1e3).round(2)); return O
 def moi(X, d):
@@ -37,7 +47,7 @@ def moi(X, d):
     zu, zl = np.array(zu), np.array(zl); ho = zu-zl; ok = ~np.isnan(ho); print('khe moi mm (- la da chong)', (ho[ok][::5]*1e3).round(2)); ho = np.interp(g, g[ok], np.maximum(ho[ok], -.0002)); zm = np.interp(g, g[ok], ((zu+zl)/2)[ok]); s = np.interp(np.abs(g), [0, .017, .0225], [1, 1, .4])
     v = np.where((np.abs(X[:, 0]) < .026) & (np.abs(X[:, 2]-np.interp(X[:, 0], g, zm)) < .02) & (d < 30))[0]; duoi[v] = ha[v] > .5*ha[k].max(); w = np.exp(-((X[v, 2]-np.interp(X[v, 0], g, zm))/.0055)**2)*ss(.026, .0205, np.abs(X[v, 0])); m = (np.interp(X[v, 0], g, ho*s)+.0009)/2; O[v, 2] += np.where(duoi[v], m, -m)*w; return O
 def sua(X, F, eL, eR, proj, p):
-    r = vong(F, len(X)); X = mat(X, r['trai'], eL, EYEI[16:], proj, p); X = mat(X, r['phai'], eR, EYEI[:16], proj, p); return moi(X, r['mieng'])
+    r = vong(F, len(X)); X = lui_duoi_mat(lui_duoi_mat(X, eL), eR); X = mat(X, r['trai'], eL, EYEI[16:], proj, p); X = mat(X, r['phai'], eR, EYEI[:16], proj, p); return moi(X, r['mieng'])
 def toi(X, F, q):
     """do kin (0 kin, 1 thoang) cua cac dinh q: ban tia nua cau vao luoi mat F"""
     T = np.vstack([F[:, [0, 1, 2]], F[:, [0, 2, 3]]]); c = X[q].mean(0); T = T[np.linalg.norm(X[T].mean(1)-c, axis=1) < .035]; from numba import njit, prange
@@ -64,3 +74,9 @@ def toi(X, F, q):
             o[i] = h/max(n, 1e-9)
         return o
     return chay(X[q]+N[q]*2e-4, N[q], X[T[:, 0]], X[T[:, 1]]-X[T[:, 0]], X[T[:, 2]]-X[T[:, 0]], R)
+
+def min_luoi(a, F, n):
+    """lam min gia tri dinh tren luoi"""
+    E = np.vstack([F[:, [i, (i+1) % 4]] for i in range(4)]); E = E[E[:, 0] != E[:, 1]]; N = len(a); A = sp.coo_matrix((np.ones(len(E)), (E[:, 0], E[:, 1])), (N, N)).tocsr(); A = A+A.T; g = np.asarray(A.sum(1)).ravel(); a = np.asarray(a, float).copy()
+    for _ in range(n): a = np.where(g > 0, .4*a+.6*(A@a)/np.maximum(g, 1), a)
+    return a
