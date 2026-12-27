@@ -1,0 +1,70 @@
+---
+name: nhan-vat-3d
+description: Quy trình, công cụ và lỗi đã gặp khi dựng, sửa, làm động nhân vật 3D (đầu, tóc, thân, tay, xương, đi, chạy, squat) trong digital-human-reconstruction/. Dùng mỗi khi tạo nhân vật mới từ ảnh, sửa hình dáng, khớp, màu, động tác, trang xem, hoặc huấn luyện trên Kaggle cho nhân vật.
+---
+
+# Dựng và sửa nhân vật 3D từ ảnh
+
+## Bắt đầu (máy mới)
+```
+cd digital-human-reconstruction
+bash cong_cu/cai_dat.sh      # vài phút, chỉ CPU
+bash cong_cu/dung_lai.sh     # khoảng 2 phút: dựng, chấm điểm, chụp ảnh soi
+```
+Khi chưa sửa gì, `~/.nhan-vat/b/sk.glb` phải giống hệt `viewer_nguoi/nguoi.glb` (`cmp`). Khác nghĩa là môi trường sai, sửa trước đã. `CHOT=1` mới chép kết quả vào hai trang xem.
+
+## Vòng làm việc, theo đúng thứ tự
+1. **Tái hiện lỗi** ở đúng tư thế, góc nhìn người dùng chụp. Cận cảnh, không chỉ toàn thân.
+2. **Đặt cạnh ảnh mẫu** cùng tỉ lệ. Đọc mốc bằng `cong_cu/soi_anh.py` (lưới pixel, 1 px = 1,45 mm).
+3. **Tìm nguyên nhân** thuộc loại nào: hình khối, trọng số xương, màu chiếu, hay trang xem. Sửa nhầm loại thì lỗi chỉ dời chỗ.
+4. Sửa trong mã sinh ra mô hình, không vá tay tệp GLB.
+5. `dung_lai.sh`, rồi **xem bằng mắt** cả `can.png`, `nguoi.png`, `dong.png`: chỗ vừa sửa và các tư thế khác.
+6. Ổn mới `CHOT=1`, commit, cập nhật trang. Báo cả chỗ chưa đạt.
+
+Điểm số không thay được mắt: `kiem.py` giữ 13 mục chưa đạt dù tay, nách, squat đã tốt lên nhiều; ngược lại bản tự nắn điểm cao nhất lại méo ngón tay.
+
+## Bản đồ
+| Việc | Tệp |
+|---|---|
+| Đầu, tóc, biểu cảm | `t1_face/` -> `viewer_dau/dau.glb` |
+| Thân theo bóng ảnh | `body/nen.py`, `body/than.py` |
+| Bàn tay theo mốc khớp ngón | `body/ban_tay.py` |
+| Màu, giày, nối cổ, ghi GLB | `body/xuat.py` |
+| Xương phụ, trọng số hông, nách | `chuyen_dong/xuong_phu.py` |
+| Hình sửa nách khi giơ tay | `chuyen_dong/sua_khop.py` |
+| Tự nắn thân theo viền ảnh | `tinh_chinh/` |
+| Đi, dừng, quay | `viewer_dong/dong.js`, `chuyen_dong/clip.py` |
+| Chạy, nhảy học bằng vật lý | `huan_luyen/`, `ra_web.py` -> `viewer_dong/dien.json` |
+| Dữ liệu trung gian, nguồn gốc | `du_lieu/README.md` |
+
+Trục: Python x = trái nhân vật, y < 0 là phía trước, z lên. GLB: y lên, z ra trước. Ba góc trong ảnh lệch hàng nhau, luôn đổi qua `z2r/r2z`.
+
+## Lỗi đã gặp: dấu hiệu -> nguyên nhân -> cách đã hiệu quả
+| Dấu hiệu | Nguyên nhân | Cách sửa |
+|---|---|---|
+| Mặt không ra người trong ảnh | Dùng mô hình sinh 3D từ một ảnh (Hunyuan3D), hoặc tham số mặt MPFB2 | Khớp lưới ICT vào nhiều ảnh, lấy màu thẳng từ ảnh |
+| Trán, tóc mái thụt | Lưới tóc bị ép sát da | Đo theo đường viền nghiêng, đẩy ra |
+| Mông, gối, khuỷu nhọn khi gập | Khớp quay làm mất thể tích, hoặc trang xem quên điều khiển xương `*_half` | Xương phụ quay nửa góc, phóng 1/cos(a/4); mọi trang phải cập nhật |
+| Khe vuông giữa mông khi squat | Trọng số hông sang đùi nhảy đột ngột ở đáy quần | Khuếch tán trọng số (`lan`, 0,2 m). Hình sửa khớp ở hông làm lệch mông, đã bỏ |
+| Màng tím ở nách | Mặt trong bắp tay phồng, dính màu áo | `gon_tay`, ép lớp màu, hình sửa `vai_*` |
+| Tay bẹt, ngón xoè | Xoay cả ngón như một khối | Đặt từng khớp ngón theo mốc ảnh trước + nghiêng |
+| Bản nắn tự động méo ngón, ngực | Chỉ tối ưu viền, không phạt giãn da | Phạt giãn và lật mặt, khoá ngón tay, giữ 20% viền để chấm |
+| Tay chìm vào đùi | Thân to ra nhưng góc tay ở trang xem giữ nguyên | Sau khi đổi dáng, soi lại mọi động tác |
+| Loang da, cổ lệch màu | Bóng đổ in trong ảnh, mỗi ảnh một tông | Cân tông theo từng lớp da, áo, quần |
+
+## Kaggle
+- Đáng dùng cho: học vận động (3 giờ T4, 9/9 đoạn giữ thăng bằng). Không cần cho: nắn hình (CPU 5 phút), sửa tay, nách, squat.
+- Chạy thử vài vòng trên CPU trước khi đẩy lên. Mã đẩy lên phải là bản mới nhất: từng phí một lượt GPU vì gửi bản cũ chưa có phạt giãn.
+- Khoá Kaggle nằm trong secret của kho chạy huấn luyện, không in ra, không chép vào đây.
+
+## Quy định của dự án
+- Không tự đổi khuôn mặt, tóc, màu đồ. Không gọi phần suy diễn là sự thật. Không nói "giống 95%" khi không đo được.
+- Không dùng dịch vụ trả phí khi chưa được duyệt; chỉ tài sản dùng được cho sản phẩm thương mại (không LaFAN1, AMASS, nvdiffrast). Ghi công CMU Mocap (NSF EIA-0196217).
+- Không sửa ảnh gốc `t1_face/ref/`. Không đụng các bài DSP Lab ở gốc kho.
+- Trang xem: nền sáng, tên NGUYỄN SỸ HIỆP và tên trường ở đầu trang, chạy tốt trên Safari iPhone và máy tính.
+
+## Làm nhân vật mới
+Xin đủ ảnh ngay từ đầu, cùng người, cùng ánh sáng phẳng, nền trơn: mặt trước, nghiêng, chếch, sau gáy; toàn thân trước, nghiêng, sau, tay hơi dang; **thêm cận cảnh bàn tay và giày** (nhân vật này thiếu nên tay chỉ cao khoảng 100 px). Thứ tự: đầu -> thân -> tay -> màu -> xương phụ -> soi squat, giơ tay, cầm tạ -> động tác. Các toạ độ mốc trong `than.py`, `ban_tay.py`, `xuat.py` là riêng của nhân vật này, phải đọc lại từ ảnh mới; chưa tự động hoá phần này.
+
+## Còn tồn
+Vệt sáng dưới tai; mũi giày hơi rách; ngón tay chạm hông khi chạy vòng; khuỷu hơi gãy khi giơ tay; ánh sáng in sẵn trong màu; 177.808 tam giác, iPhone khoảng 30 hình/giây, chưa có bản nhẹ. Chưa làm: đi tới bàn, kéo ghế, ngồi, cầm cốc uống nước; bộ não hiểu câu lệnh.
