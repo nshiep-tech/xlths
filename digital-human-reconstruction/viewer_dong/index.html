@@ -68,7 +68,7 @@ try {
   let next = 1500, hold = null;
   const B = {}; g.scene.traverse(o => { if (o.isBone) B[o.name] = o; });
   // ngon tay tha long: moi ngon cong nhe quanh truc doc ban tay
-  for (const [s, k] of [['_l', 1], ['_r', -1]]) { ['index', 'middle', 'ring', 'pinky'].forEach((n, i) => [10, 14, 9].forEach((a, l) => { B[n + '_0' + (l + 1) + s].quaternion.setFromEuler(new T.Euler(0, 0, -k * (a + i * 2.5) * Math.PI / 180)); })); }
+  for (const [s, k] of [['_l', 1], ['_r', -1]]) { ['index', 'middle', 'ring', 'pinky'].forEach((n, i) => [3, 5, 3].forEach((a, l) => { B[n + '_0' + (l + 1) + s].quaternion.setFromEuler(new T.Euler(0, 0, -k * (a + i * 1.5) * Math.PI / 180)); })); }
   // dien doan da hoc bang vat ly: noi mem tu dong tac dang lam, het doan thi tra lai cho bo dieu khien di lai
   let dien = null, tan = null; const chup = () => ({ L: Object.fromEntries(Object.entries(m.L).map(([k, q]) => [k, [...q]])), p: [...m.P.pelvis] });
   const batDau = k => { if (!m.L) return; const d = DIEN.dien[k], e = d.p[d.p.length - 1]; let y = m.yaw; const xa = a => Math.max(Math.abs(m.x + e[0] * Math.cos(a) + e[2] * Math.sin(a)), Math.abs(m.z - e[0] * Math.sin(a) + e[2] * Math.cos(a))); if (xa(y) > 5.5) for (let i = 0; i < 24; i++) { const a = m.yaw + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * Math.PI / 12; if (xa(a) < 5.5) { y = a; break; } } dien = { d, t: 0, x: m.P.pelvis[0], z: m.P.pelvis[2], y, tu: chup() }; tan = null; };

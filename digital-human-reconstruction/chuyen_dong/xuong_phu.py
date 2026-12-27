@@ -22,10 +22,17 @@ for nd in J['nodes']:
         P = acc(J['meshes'][nd['mesh']]['primitives'][0]['attributes']['POSITION']).astype(float); A = np.c_[2*P, np.ones(len(P))]; c = np.linalg.lstsq(A, (P**2).sum(1), rcond=None)[0][:3]; s = '_l' if c[0] > 0 else '_r'; eye[nd['mesh']] = 'eye'+s; new.append(('eye'+s, 'head', c)); print('mat', s, c.round(4), 'ban kinh mm', round(float(np.linalg.norm(P-c, axis=1).mean()*1e3), 1))
 for k, p, c in new: ix[k] = len(nm); nm.append(k); J['nodes'].append(dict(name=k, translation=(c-H[ix[p]]).tolist())); J['nodes'][jt[ix[p]]].setdefault('children', []).append(len(J['nodes'])-1); jt.append(len(J['nodes'])-1); H = np.vstack([H, c])
 ss = lambda a, b_, x: (lambda t: t*t*(3-2*t))(np.clip((x-a)/(b_-a), 0, 1))
+import scipy.sparse as sp; from scipy.sparse.linalg import splu
+def lan(V, T, W, m, L):
+    """khuech tan trong so tren be mat, ban kinh L met, chi trong vung mat na m"""
+    _, i0, inv = np.unique(np.round(V*1e5).astype(int), axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); G = inv[T]; v = V[i0]; n = len(v); e = np.vstack([G[:, [0, 1]], G[:, [1, 2]], G[:, [2, 0]]]); e = e[e[:, 0] != e[:, 1]]; g = 1/np.maximum(np.linalg.norm(v[e[:, 0]]-v[e[:, 1]], axis=1), 1e-4)**2; A = sp.coo_matrix((np.r_[g, g], (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), (n, n)).tocsr(); d = np.asarray(A.sum(1)).ravel(); cn = np.asarray((A > 0).sum(1)).ravel(); A = sp.diags(4/cn)@A
+    X = splu((sp.eye(n)+sp.diags(m[i0]*L*L/4)@(sp.diags(np.asarray(A.sum(1)).ravel())-A)).tocsc()).solve(W[i0]); return X[inv]
 for nd in J['nodes']:
     if 'mesh' not in nd: continue
     A = J['meshes'][nd['mesh']]['primitives'][0]['attributes']; V = acc(A['POSITION']); j, w = acc(A['JOINTS_0']).astype(int), acc(A['WEIGHTS_0']); W = np.zeros((len(V), len(nm))); np.add.at(W, (np.arange(len(V))[:, None], j), w)
     if nd['mesh'] in eye: W[:] = 0; W[:, ix[eye[nd['mesh']]]] = 1
+    if J['meshes'][nd['mesh']]['name'] == 'than':          # day quan: trong so hong -> dui chuyen dan, khong con khe vuong khi squat
+        XR = float(__import__('os').environ.get('XR', .17)); T = acc(J['meshes'][nd['mesh']]['primitives'][0]['indices']).reshape(-1, 3).astype(int); y0 = H[ix['thigh_l']][1]; m = ss(XR, .4*XR, np.abs(V[:, 0]))*ss(y0-.24, y0-.15, V[:, 1])*ss(y0+.10, y0+.02, V[:, 1]); W = lan(V, T, W, m, float(__import__('os').environ.get('LAN', .2)))
     for s in ('_l', '_r'):                                 # suon duoi nach theo than, khong theo tay (bot mang keo khi gio tay)
         q = W[:, ix['upperarm'+s]]; than_ = W[:, [ix[k_] for k_ in ('spine_01', 'spine_02', 'spine_03', 'clavicle'+s)]].sum(1); k = q*(1-(1-ss(.1, .8, q))*ss(1.27, 1.20, V[:, 1])*(than_ > .02)); W[:, ix['spine_03']] += q-k; W[:, ix['upperarm'+s]] = k
     for s in ('_l', '_r'):

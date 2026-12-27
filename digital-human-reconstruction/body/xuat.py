@@ -18,6 +18,8 @@ LV = np.zeros((len(V), 9)); NAN_ = os.environ.get('NAN', 'tinh_chinh/nan.npz')
 if os.path.exists(NAN_):
     q = np.load(NAN_); i = q['goc']; V = V.copy(); V[i] += q['d']; H = q['H'].astype(float); LV[i] = np.hstack([q['P_'+k]-V[i] for k in ('truoc', 'trai', 'sau')]); print('tu nan: lech max mm', round(np.linalg.norm(q['d'], axis=1).max()*1e3, 1))
 V = co_chan(gon_tay(V)); LV *= s01(1068, 1040, z2r(V[:, 2]))[:, None]*s01(240, 285, z2r(V[:, 2]))[:, None]
+from ban_tay import dat_lai, nep_ngon
+V, H, KH = dat_lai(V, H, W, names, S, SX, CX['truoc'], r2z)
 @nb.njit(cache=True)
 def raster(P, A, S):
     """P: toa do pixel tung goc tam giac; A: thuoc tinh; -> anh thuoc tinh + mat na"""
@@ -113,7 +115,7 @@ def bake():
         if q.sum() > 500: g = np.median(f[..., c_, :][q], 0)-np.median(b[..., c_, :][q], 0); f[..., c_, :] -= g*.5*s01(.8, .1, np.abs(n[..., 1]))[..., None]; b[..., c_, :] += g*.5*s01(.8, .1, np.abs(n[..., 1]))[..., None]
     c = f*wf[..., None]+b*(1-wf[..., None]); c = c*(1-leg[..., None])+sd*leg[..., None]; c = (c*k3[..., None]).sum(2)
     # ban tay: mau da canh tay + che khuat moi truong (AO) + do bong phap tuyen + mong tay
-    fa = (o[..., 6] < .3) & (o[..., 7] > .8) & (r > 520) & (m > 0); sk = np.median(c[fa], 0) if fa.any() else np.array([192, 203, 233.]); lit = np.clip(n@np.array([.0, -.45, .8]), -1, 1); ao_ = o[..., 9]; sh = (.72+.33*ao_)*(.95+.10*lit); red = np.clip(.25*o[..., 8]+.55*(1-ao_), 0, 1)[..., None]; hc = sk*sh[..., None]*(1-red*np.array([.21, .17, .0])); nl = o[..., 10:11]; hc = hc*(1-nl)+(sk*np.array([1.0, .95, 1.03])*(.98+.10*lit[..., None]))*nl; kt = (s01(.15, -.35, n[..., 0]*np.sign(p[..., 0]))*s01(.5, .8, o[..., 7])*(te > .09)*(r < 560))[..., None]; c = c*(1-kt)+sk*(.95+.04*lit[..., None])*kt; k = s01(.25, .75, o[..., 6])[..., None]; c = c*(1-k)+hc*k
+    fa = (o[..., 6] < .3) & (o[..., 7] > .8) & (r > 520) & (m > 0); sk = np.median(c[fa], 0) if fa.any() else np.array([192, 203, 233.]); lit = np.clip((n*np.stack([np.sign(p[..., 0]), *[np.ones_like(r)]*2], -1))@np.array([.55, -.45, .55]), -1, 1); ao_ = o[..., 9]; sh = (.72+.33*ao_)*(.93+.13*lit); red = np.clip(.25*o[..., 8]+.55*(1-ao_), 0, 1)[..., None]; hc = sk*sh[..., None]*(1-red*np.array([.21, .17, .0])); nep, hong = nep_ngon(p, n, KH, S); hc = hc*(1-hong[..., None]*np.array([.055, .045, .0]))*(1-nep[..., None]*np.array([.10, .095, .06])); nl = o[..., 10:11]; vien = (4*nl*(1-nl))**2; hc = hc*(1-nl)+(sk*np.array([1.03, .985, 1.02])*(1.0+.07*lit[..., None]))*nl; hc = hc*(1-.10*vien*np.array([1.3, 1.2, .7])); kt = (s01(.15, -.35, n[..., 0]*np.sign(p[..., 0]))*s01(.5, .8, o[..., 7])*(te > .09)*(r < 560))[..., None]; c = c*(1-kt)+sk*(.95+.04*lit[..., None])*kt; k = s01(.25, .75, o[..., 6])[..., None]; c = c*(1-k)+hc*k
     return c, p, n, r, m
 tex, pos, nn, row, m = bake()
 def tone():

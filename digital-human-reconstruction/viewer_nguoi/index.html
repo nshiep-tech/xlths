@@ -74,8 +74,8 @@ try {
     const A = pose || { q: amt.squat * ez((1 - Math.cos(s * 2.2)) / 2), r: amt.raise * ez((1 - Math.cos(s * 1.9)) / 2), c: amt.curl * ez((1 - Math.cos(s * 2.3)) / 2), h: amt.curl }, br = calm ? 0 : Math.sin(s * 1.6), q = A.q, u = A.r, c_ = A.c, h = A.h;
     rot('pelvis', 32 * q); rot('spine_01', 4 * q); rot('spine_02', 2 * q + br * .5); rot('spine_03', -4 * q - br * .5); rot('neck_01', -12 * q); rot('head', -14 * q + br * .4, br * .8);
     both('thigh', -(88 + 32) * q, 10 * q, 9 * q); both('calf', 108 * q); both('foot', -20 * q, 0, -6 * q);
-    both('clavicle', 0, 0, 22 * u); both('upperarm', -72 * q - 6 * h - 10 * c_, 0, -14 * q + 88 * u - 20 * h); both('lowerarm', -14 * q - 118 * c_, 0, 14 * u - 6 * h); both('hand', 0, 0, 0);
-    const f = Math.max(h, .12 * (1 - u)); FN.forEach((n, i) => { both(n + '_01', FX[i], 0, -62 * f); both(n + '_02', 0, 0, -78 * f); both(n + '_03', 0, 0, -48 * f); }); both('thumb_01', 0, 0, -20 * h); both('thumb_02', 0, 0, -30 * h);
+    both('clavicle', 0, 0, 22 * u); both('upperarm', -72 * q - 6 * h - 10 * c_, 0, -14 * q + 88 * u - 5 * h); both('lowerarm', -14 * q - 118 * c_, 0, 14 * u - 6 * h); both('hand', 0, 0, 0);
+    const f = Math.max(h, .03 * (1 - u)); FN.forEach((n, i) => { both(n + '_01', FX[i], 0, -62 * f); both(n + '_02', 0, 0, -78 * f); both(n + '_03', 0, 0, -48 * f); }); both('thumb_01', 0, 0, -20 * h); both('thumb_02', 0, 0, -30 * h);
     // xuong phu: quay nua goc khop de hong, goi, vai, khuyu khong bi gay nhon; vai_*: hinh sua nach khi gio tay
     for (const e of ['_l', '_r']) { for (const k of ['thigh', 'calf', 'upperarm', 'lowerarm']) { const j = B[k + e], p = B[k + '_half' + e]; p.quaternion.identity().slerp(j.quaternion, .5); p.scale.setScalar(1 / Math.cos(Math.acos(Math.min(1, Math.abs(j.quaternion.w))) / 2)); } B['lowerarm_twist' + e].quaternion.identity().slerp(B['hand' + e].quaternion, .5); put('vai' + e, u ** 1.5); }
     bells.forEach(b => { b.visible = h > .25; });
