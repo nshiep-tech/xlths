@@ -10,25 +10,25 @@ header b{display:block;font-size:17px}header span{font-size:14px;color:#4c5870}
 #stage{flex:1;min-height:0;position:relative;touch-action:none}#stage canvas{display:block;outline:0}
 #msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px}#msg[hidden]{display:none}
 #stat{position:absolute;left:10px;top:8px;padding:2px 6px;border-radius:6px;background:rgba(255,255,255,.75);font-size:13px;color:#4c5870;font-variant-numeric:tabular-nums}
-nav{background:#fff;padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:grid;gap:8px;justify-content:center}
 .row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
-#tt{text-align:center;font-size:15px;max-width:60ch}
+#tt{text-align:center}
 button{min-height:44px;padding:0 9px;border:1px solid #c9c4dc;border-radius:8px;background:#fff;color:#1d2433;font:inherit;font-size:15px;cursor:pointer}
 button[aria-pressed=true]{background:#dcd5f7;border-color:#6c5bb8}button:focus-visible{outline:3px solid #6c5bb8;outline-offset:1px}
 #loi{position:absolute;left:50%;top:40px;transform:translateX(-50%);max-width:min(86%,420px);width:max-content;padding:8px 14px;border-radius:14px;background:rgba(255,255,255,.94);border:1px solid #c9c4dc;font-size:15px;text-align:center;pointer-events:none}#loi[hidden]{display:none}
 #hoi{flex:none;align-self:center;margin-top:8px;width:min(92%,420px);display:flex;gap:6px}#hoi input{flex:1;min-width:0;min-height:44px;padding:0 12px;border:1px solid #c9c4dc;border-radius:22px;background:rgba(255,255,255,.94);color:#1d2433;font:inherit;font-size:16px}#hoi button{border-radius:22px;padding:0 14px}#hoi input:focus-visible{outline:3px solid #6c5bb8;outline-offset:1px}
+/* thanh gon: mot hang muc o day, moi muc mo mot dai nut noi tren khung hinh */
+header{padding:calc(5px + env(safe-area-inset-top)) 12px 5px;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;line-height:1.3}header b{font-size:14px}header span{font-size:12px}@media(max-width:480px){header span{font-size:min(11px,2.85vw);white-space:nowrap}}
+#thanh{flex:none;background:#fff;display:flex;justify-content:center;gap:4px;padding:4px 8px calc(4px + env(safe-area-inset-bottom))}#thanh button{flex:1 1 0;max-width:130px;min-width:0;padding:0 4px;border-color:transparent;font-size:14px;white-space:nowrap}
+.dai{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:2;max-width:calc(100% - 16px);display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:4px;border-radius:12px;background:rgba(255,255,255,.82);touch-action:pan-x}.dai::-webkit-scrollbar{display:none}.dai[hidden]{display:none}.dai>*{flex:none;white-space:nowrap}
+#hoi{position:absolute;left:50%;bottom:8px;margin:0;transform:translateX(-50%);z-index:2;width:min(94%,440px)}#hoi[hidden]{display:none}
+#stat{top:4px;left:6px;font-size:11px}#loi{top:30px}
+#tt{position:absolute;left:50%;top:26px;transform:translateX(-50%);width:max-content;max-width:94%;padding:2px 8px;border-radius:8px;background:rgba(255,255,255,.75);font-size:12.5px;pointer-events:none}#loi{top:70px}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/","@pixiv/three-vrm-springbone":"https://cdn.jsdelivr.net/npm/@pixiv/three-vrm-springbone@3.7.0/lib/three-vrm-springbone.module.min.js"}}</script></head>
 <body>
-<header><b>NGUYỄN SỸ HIỆP</b><span>Trường Đại học Công nghệ Thông tin và Truyền thông, Đại học Thái Nguyên</span></header>
-<main id="stage"><div id="msg" role="status">Đang tải mô hình…</div><div id="stat"></div><div id="loi" role="status" hidden></div></main>
-<form id="hoi" autocomplete="off"><input aria-label="Nói với Hân" placeholder="Nói với Hân, hoặc chạm vào mặt" maxlength="120" enterkeyhint="send"><button>Gửi</button></form>
-<nav aria-label="Điều khiển">
-<p id="tt" role="status">Chạm vào sàn để cô ấy đi tới đó. Chạm chỗ khác giữa chừng để đổi hướng.</p>
-<div class="row"><button id="vong" aria-pressed="false">Đi tự do</button><button id="dung">Dừng</button><button id="quay">Quay sau</button><button id="ve">Về giữa</button></div>
-<div class="row"><button data-d="chay">Chạy rồi dừng</button><button data-d="vong">Chạy vòng</button><button data-d="vot">Chạy nhảy</button><button data-d="nhay">Nhảy tại chỗ</button></div>
-<div class="row" id="views"></div>
-</nav>
+<header><b>NGUYỄN SỸ HIỆP</b><span>Trường ĐH Công nghệ Thông tin và Truyền thông, ĐH Thái Nguyên</span></header>
+<main id="stage"><div id="msg" role="status">Đang tải mô hình…</div><div id="stat"></div><div id="loi" role="status" hidden></div><p id="tt" role="status">Chạm vào sàn để cô ấy đi tới đó.</p><div id="dai1" class="dai" hidden><button id="vong" aria-pressed="false">Đi tự do</button><button id="dung">Dừng</button><button id="quay">Quay sau</button><button id="ve">Về giữa</button></div><div id="dai2" class="dai" hidden><button data-d="chay">Chạy rồi dừng</button><button data-d="vong">Chạy vòng</button><button data-d="vot">Chạy nhảy</button><button data-d="nhay">Nhảy tại chỗ</button></div><div class="dai" hidden id="views"></div><form id="hoi" hidden autocomplete="off"><input aria-label="Nói với Hân" placeholder="Nói với Hân, hoặc chạm vào mặt" maxlength="120" enterkeyhint="send"><button>Gửi</button></form></main>
+<nav id="thanh" aria-label="Điều khiển"><button data-t="dai1" aria-controls="dai1" aria-expanded="false" aria-pressed="false">Đi</button><button data-t="dai2" aria-controls="dai2" aria-expanded="false" aria-pressed="false">Chạy nhảy</button><button data-t="views" aria-controls="views" aria-expanded="false" aria-pressed="false">Góc</button><button data-t="hoi" aria-controls="hoi" aria-expanded="false" aria-pressed="false">Nhắn</button></nav>
 <script type="module">
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -41,13 +41,16 @@ const $ = s => document.querySelector(s), stage = $('#stage'), msg = $('#msg');
 const VIEWS = [['Theo sau', 180], ['Trước', 0], ['Chếch', 40], ['Ngang', 90]];
 $('#views').innerHTML = VIEWS.map(([n, a]) => `<button data-a="${a}">${n}</button>`).join('');
 try {
+  // thanh gon: cham mot muc thi mo dai nut cua muc do, cham lai thi an
+  { const muc = [...document.querySelectorAll('#thanh button')], mo = k => muc.forEach(b => { const o = b.dataset.t === k && b.getAttribute('aria-expanded') !== 'true'; b.setAttribute('aria-expanded', o); b.setAttribute('aria-pressed', o); const d = document.getElementById(b.dataset.t); d.hidden = !o; if (o && d.id === 'hoi') d.querySelector('input').focus(); });
+    $('#thanh').addEventListener('click', e => { e.stopPropagation(); const b = e.target.closest('button'); if (b) mo(b.dataset.t); }); }
   const r = new T.WebGLRenderer({ antialias: true }); r.setPixelRatio(Math.min(devicePixelRatio, 2)); stage.append(r.domElement);
   const scene = new T.Scene(); scene.background = new T.Color('#eceaf2');
   const cam = new T.PerspectiveCamera(22, 1, .05, 30), c = new OrbitControls(cam, r.domElement);
   c.enablePan = false; c.enableDamping = true; c.minDistance = .8; c.maxDistance = 14; c.minPolarAngle = .5; c.maxPolarAngle = 1.54;
   scene.add(new T.HemisphereLight('#ffffff', '#b9b4c8', 2)); const sun = new T.DirectionalLight('#fff', 2); cam.add(sun); scene.add(cam); sun.position.set(.5, .6, 1);
   const mid = new T.Vector3(); let dist = 1, near = false;
-  const fit = () => { const w = stage.clientWidth, h = stage.clientHeight; r.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); dist = Math.max(1.15, .75 / cam.aspect) / Math.tan(11 * Math.PI / 180); };
+  const fit = () => { const w = stage.clientWidth, h = stage.clientHeight; r.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); dist = Math.max(1, .54 / cam.aspect) / Math.tan(11 * Math.PI / 180); };
   const go = a => { const t = a * Math.PI / 180, e = .2; cam.position.set(mid.x + dist * Math.sin(t) * Math.cos(e), mid.y + dist * Math.sin(e), mid.z + dist * Math.cos(t) * Math.cos(e)); c.update(); };
   const g = await new GLTFLoader().loadAsync('nguoi.glb');
   const ms = []; let tri = 0;
@@ -67,7 +70,7 @@ try {
   r.domElement.addEventListener('pointerdown', e => { nut++; hx = e.clientX; hy = e.clientY; ht = nut === 1 ? performance.now() : 0; }); addEventListener('pointercancel', () => { nut = 0; });
   addEventListener('pointerup', e => { nut = Math.max(0, nut - 1); if (e.target !== r.domElement || Math.hypot(e.clientX - hx, e.clientY - hy) > 9 || performance.now() - ht > 450) return; const b = r.domElement.getBoundingClientRect(); if (hv.chamTai((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2, cam)) return; ray.setFromCamera(new T.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), cam); if (ray.ray.intersectPlane(san, cham)) { if (dien) { m.x = m.P.pelvis[0]; m.z = m.P.pelvis[2]; m.yaw = Q.yawOf(m.L.pelvis); m.v = Math.min(1, m.v); tan = { t: 0, tu: chup() }; for (const s of 'lr') Object.assign(m.ch[s], { o: [0, 0], yo: 0, khoa: false, L: null, buoc: null, y: 0, yl: undefined }); dien = null; } datVong(false); den(cham.x, cham.z); } });
   const datVong = x => { vong = x; $('#vong').setAttribute('aria-pressed', x); cho = 0; };
-  document.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.d) { datVong(false); m.dung(); dich.visible = false; batDau(b.dataset.d); } else if (b.dataset.a) go(+b.dataset.a + m.yaw * 180 / Math.PI); else if (b.id === 'vong') datVong(!vong); else { datVong(false); if (b.id === 'dung') { m.dung(); dich.visible = false; } if (b.id === 'quay') { m.quayVe(Q.wrap(m.yaw + Math.PI)); dich.visible = false; } if (b.id === 've') den(0, 0); } });
+  document.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.closest('#hoi')) return; if (b.dataset.d) { datVong(false); m.dung(); dich.visible = false; batDau(b.dataset.d); } else if (b.dataset.a) go(+b.dataset.a + m.yaw * 180 / Math.PI); else if (b.id === 'vong') datVong(!vong); else { datVong(false); if (b.id === 'dung') { m.dung(); dich.visible = false; } if (b.id === 'quay') { m.quayVe(Q.wrap(m.yaw + Math.PI)); dich.visible = false; } if (b.id === 've') den(0, 0); } });
   window.__go = go; window.__cam = cam; window.__m = m; window.__den = den;
   // bieu cam: chop mat ngau nhien, noi thu, cuoi
   const face = ms.filter(o => o.morphTargetDictionary), now = {}, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;

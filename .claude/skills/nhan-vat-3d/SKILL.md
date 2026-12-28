@@ -105,5 +105,6 @@ Lòng mũi còn một màu, viền gắt khi nhìn sát từ dưới; nón giớ
 - Da không nhận đèn nên nếp nhăn phải tự tính: bóng theo hình (`bong`) và nếp mảnh vẽ trong bộ đổ bóng (`nhan`).
 - Kiểm: `node cong_cu/thu_mat.js <thư mục> cam_xuc|mat|chuyen|trang|nguoi|dong [góc] [0|1]`. Luôn chụp `mat` (soi gần) với cười, giận: lỗi mí chỉ thấy khi soi gần.
 - Phản ứng: `viewer_dau/hanh_vi.js` (chép sang hai trang kia). `VUNG`: chạm vùng nào ra cảm xúc gì; `SU_KIEN`: chuỗi cảm xúc, lời, gật/lắc; `hieu(cau)`: luật từ khoá tiếng Việt, thay hàm này để gắn mô hình ngôn ngữ. Thử: `node cong_cu/thu_cham.js <thư mục> dau|nguoi|dong [rộng] [cao]` (bấm thật lên trang).
+- Giao diện: một thanh mục ở đáy (`#thanh`), mỗi mục mở một dải nút `.dai` nổi trên khung hình; thêm nút thì cho vào dải, đừng xếp thêm hàng dưới khung. Chụp kiểm: `node cong_cu/thu_gon.js <thư mục> dau|nguoi|dong [rộng] [cao]`.
 - `mat.muc` 0/1/2: nhân vật xa tính thưa hơn. Mới giảm phần tính biểu cảm, lưới vẫn đủ tam giác.
 - Chưa có: tay đỡ cằm, che miệng theo bảng mẫu; khẩu hình đoán từ chữ, chưa theo tiếng thật; chưa có bản nhẹ cho cảnh đông nhân vật.
