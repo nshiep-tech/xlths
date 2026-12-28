@@ -42,6 +42,7 @@ X = fixear(fixneck(X)); import mat_mieng; from skin import FM; import khoi_mat; 
 CHINH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../chinh_anh/ket_qua')  # ket qua chinh bang PyTorch (chinh_anh/chinh.py)
 CHINH = os.environ.get('CHINH', CHINH); CHINH = None if os.environ.get('KHONG_CHINH') or not os.path.exists(CHINH+'/chinh.npz') else CHINH
 if CHINH: _c = np.load(CHINH+'/chinh.npz'); _t = np.clip((X[:, 2]-(-0.0991+.006))/.034, 0, 1); X = X+khoi_mat.can_doi(_c['dX'])*(_t*_t*(3-2*_t))[:, None];      # quanh cho noi co voi than (-0.0991) giu nguyen de hai lop da khong chong nhau
+X = khoi_mat.ranh_canh(X)
 if CHINH: [PO.__setitem__(v, _c['po_'+v].astype(float)) for v in PO]
 zpx = lambda y: C1[2]-(y-proj(C1[None], PO['left'])[0][0, 1])/PO['left'][5]
 def polar(v, cut=None):

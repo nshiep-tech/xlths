@@ -61,7 +61,7 @@ export class FacialRigController {
   nhan(o) {
     if (o.name !== 'mat') return; o.material.onBeforeCompile = h => { h.uniforms.nep = this.nep; h.uniforms.cho = { value: new this.T.Vector4(this.doi.x, this.doi.y, this.doi.z, this.ti) }; h.vertexShader = 'varying vec3 vNghi; uniform vec4 cho;\n' + h.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvNghi = (position - cho.xyz) / cho.w;'); h.fragmentShader = 'varying vec3 vNghi; uniform vec4 nep;\nfloat vach(float d, float r) { return exp(-d * d / (r * r)); } float doan(float a, float b, float m, float x) { return smoothstep(a - m, a + m, x) * (1. - smoothstep(b - m, b + m, x)); }\n' + h.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       { vec3 q = vNghi * 1000.; float ax = abs(q.x), t = 0., g = 0.;
-        if (q.z > 40.) { float lech = q.x > 0. ? .6 : 0.; g = nep.x * (.34 * vach(ax - 5.4 - lech - .012 * (q.y - 54.) * (q.y - 54.) * .25, 1.05) * doan(49., 58. - lech * 3., 3.5, q.y) + .16 * vach(ax - 5.6, 3.2) * doan(48., 61., 4., q.y) + .16 * vach(q.y - 45. - ax * .1, 1.1) * doan(-1., 7., 2., ax));
+        if (q.z > 40.) { float lech = q.x > 0. ? .6 : 0.; g = nep.x * (.17 * vach(ax - 5.4 - lech - .012 * (q.y - 54.) * (q.y - 54.) * .4, 1.5) * doan(50., 57. - lech * 3., 5., q.y) + .15 * vach(ax - 5.6, 3.6) * doan(48., 61., 4., q.y));
         t += nep.y * .075 * (vach(q.y - 72. - 2. * cos(q.x * .09), 1.3) * (1. - smoothstep(2., 30., ax)) + .7 * vach(q.y - 80. - 1.6 * cos(q.x * .11 + .4), 1.3) * (1. - smoothstep(2., 26., ax)));
         float u = clamp((-10. - q.y) / 30., 0., 1.), x0 = 20.5 + 12.5 * u * (1.25 - .25 * u); t += nep.z * (.12 * vach(ax - x0, 1.5) + .06 * vach(ax - x0 + 1.6, 3.5)) * doan(-36., -12., 6., q.y); }
         diffuseColor.rgb *= 1. - clamp(t, 0., .6) * vec3(.6, 1., .95) - clamp(g, 0., .6) * vec3(.8, 1., .95); }`); }; o.material.customProgramCacheKey = () => 'nepnhan'; o.material.needsUpdate = true;
@@ -144,21 +144,28 @@ export class FacialAnimationBlender {
 
 export function taoMat(T, canh, { cam = null, tinh = false, chong = false } = {}) {
   const rig = new FacialRigController(T, canh, chong), camXuc = new EmotionController(), chop = new BlinkController(), nhin = new EyeGazeController(), noi = new LipSyncController(), tr = new FacialAnimationBlender(); let s = rnd(0, 50); const v = new T.Vector3(), qd = new T.Quaternion(), qn = new T.Quaternion();
-  const o = { rig, camXuc, chop, nhin, noi, tron: tr, tay: {}, nghe: 0, lac: 0, tinh,
+  const o = { rig, camXuc, chop, nhin, noi, tron: tr, tay: {}, nghe: 0, lac: 0, tinh, nghieng: 0, nham: null, muc: 0, cu: null,
+    /** cu chi dau: 'gat' hoac 'lac', so lan */
+    cuChi(loai, n = 1) { o.cu = { loai, n, t: 0 }; },
     /** goc (do) tu dau luc nghi toi diem nhin */
     huong() { const h = rig.xuong.head; if (!cam || !h) return [0, 0]; cam.getWorldPosition(v); const a = h.getWorldPosition(new T.Vector3()); a.y += .1; v.sub(a); h.parent.getWorldQuaternion(qd); qn.copy(chong ? h.quaternion : rig.nghi.head); v.applyQuaternion(qd.multiply(qn).invert()); const y = Math.atan2(v.x, v.z) * 180 / Math.PI, x = Math.atan2(v.y, Math.hypot(v.x, v.z)) * 180 / Math.PI; return Math.abs(y) > 75 ? [0, 0] : [kep(y, -38, 38), kep(x, -18, 18)]; },
     chay(dt) {
-      dt = Math.min(dt, .1); s += dt; const e = camXuc.chay(dt), n = noi.chay(dt), song = o.tinh ? 0 : 1, vi = {}, d = e.dong;
+      dt = Math.min(dt, .1);
+      // nhan vat o xa thi tinh thua hon (canh dong nguoi): giu nguyen net mat lan truoc, chi dat lai xuong
+      if (o.muc && o.w) { o.du = (o.du || 0) + dt; o.dem = (o.dem || 0) + 1; if (o.dem % (o.muc > 1 ? 6 : 3)) { rig.quay('head', ...o.dau); rig.quay('eye_l', -o.mat[1], o.mat[0]); rig.quay('eye_r', -o.mat[1], o.mat[0]); return o; } dt = Math.min(o.du, .2); o.du = 0; }
+      s += dt; const e = camXuc.chay(dt), n = noi.chay(dt), song = o.tinh ? 0 : 1, vi = {}, d = e.dong;
       // vi dong: rat nho, cham, hai ben khong deu
       const a = (f, p) => (Math.sin(s * f + p) * .6 + Math.sin(s * f * 1.73 + p * 2.1) * .4) * song; vi.browInnerUp_L = Math.max(0, a(.5, 0)) * .05; vi.browInnerUp_R = Math.max(0, a(.5, .5)) * .05; vi.mouthPress_L = Math.max(0, a(.37, 2) - .5) * .25; vi.mouthPress_R = Math.max(0, a(.37, 2.2) - .5) * .25; vi.mouthSmile_L = Math.max(0, a(.29, 4)) * .035; vi.mouthSmile_R = Math.max(0, a(.29, 4.4)) * .025; if (n.nhan) { vi.browOuterUp_L = vi.browOuterUp_R = Math.max(0, a(1.7, 1)) * .22; vi.browInnerUp_L += .06 * n.nhan; vi.browInnerUp_R += .06 * n.nhan; }
       if (d.rung) { const r = Math.max(0, Math.sin(s * 23)) * d.rung * song * tron(1.6 - (e.t % 4) * .7); vi.jawOpen = r * .06; e.dau[0] += r * 1.2; } if (d.run) { vi.mouthLowerDown_L = vi.mouthLowerDown_R = Math.abs(a(31, 0)) * .05 * d.run; e.dau[1] += a(27, 1) * .25 * d.run; }
       if (d.ngap && song) { const t = e.t % 9 - .6, y = tron(t / 1.1) * (1 - tron((t - 2.1) / .9)) * d.ngap; vi.jawOpen = y * .52; vi.mouthFunnel = y * .22; vi.eyeBlink_L = vi.eyeBlink_R = y * .6; vi.browDown_L = vi.browDown_R = y * .35; e.dau[0] -= y * 11; }
       if (o.nghe) { const t = s % 5.2; e.dau[0] += (t < .9 ? Math.sin(t / .9 * Math.PI * 2) * 3.2 * (t < .45 ? 1 : .6) : 0) * song; e.dau[2] += 4; }
+      if (o.cu) { const c = o.cu, d = c.loai === 'gat' ? .55 : .62; c.t += dt; const u = c.t / d; if (u > c.n) o.cu = null; else { const b = Math.min(1, u * 4, (c.n - u) * 4); if (c.loai === 'gat') o.gatDau = (1 - Math.cos(u * 2 * Math.PI)) * 5.5 * b; else o.lacNhanh = Math.sin(u * 2 * Math.PI) * 10 * b; } } if (!o.cu) o.lacNhanh = o.gatDau = 0; e.dau[2] += o.nghieng;
       const D = (k, x, g) => tr.em(k, x, dt, g), h = o.huong(), nh = nhin.chay(dt, h, { emo: e.nhin, tranh: e.laNhin, tinh: o.tinh, nghe: o.nghe }); if (nh.nhay && Math.random() < .25) chop.nhay();
       const b = chop.chay(dt, { nhip: e.chop, cham: d.cham || 0 }), tho = Math.sin(s * 1.5) * song, L = D('.lac', o.lac, .5);
-      const dau = [D('.dx', e.dau[0] + n.nhan * 1.6 * song, .7) - nh.dau[1] + tho * .35 + a(.9, 0) * .5 + L * 5 * Math.sin(s * 2.1 + 1), D('.dy', e.dau[1], .8) + nh.dau[0] + a(.55, 1) * 1.1 + L * 24 * Math.sin(s * 3.6), D('.dz', e.dau[2], .8) + a(.7, 2) * .7 + L * 3.4 * Math.sin(s * 1.8)];
+      const dau = [(o.gatDau || 0) + D('.dx', e.dau[0] + n.nhan * 1.6 * song, .7) - nh.dau[1] + tho * .35 + a(.9, 0) * .5 + L * 5 * Math.sin(s * 2.1 + 1), D('.dy', e.dau[1], .8) + nh.dau[0] + a(.55, 1) * 1.1 + L * 24 * Math.sin(s * 3.6) + (o.lacNhanh || 0), D('.dz', e.dau[2], .8) + a(.7, 2) * .7 + L * 3.4 * Math.sin(s * 1.8)];
       // mat giu diem nhin khi dau cui, nghieng theo cam xuc
       const mx = e.laNhin && !nhin.khoa ? nh.mat[0] : kep(nh.mat[0] - (nhin.khoa ? 0 : tr.x['.dy'] || 0), -30, 30), my = e.laNhin && !nhin.khoa ? nh.mat[1] : kep(nh.mat[1] + (nhin.khoa ? 0 : tr.x['.dx'] || 0), -24, 20);
+      if (o.nham) { b[0] = Math.max(b[0], D('.nl', o.nham[0], .12)); b[1] = Math.max(b[1], D('.nr', o.nham[1], .12)); } else { const l = D('.nl', 0, .2), r = D('.nr', 0, .2); if (l > .01) b[0] = Math.max(b[0], l); if (r > .01) b[1] = Math.max(b[1], r); }
       const w = tr.tron({ emo: e.m, noi: n.m, vi, tay: o.tay, chop: b, mat: [mx, my], dt, toc: camXuc.toc }); rig.ghi(w); rig.quay('head', ...dau); const hoi = 1.6; rig.quay('eye_l', -my, kep(mx - hoi, -32, 32)); rig.quay('eye_r', -my, kep(mx + hoi, -32, 32)); o.w = w; o.mat = [mx, my]; o.dau = dau; return o;
     } };
   return o;

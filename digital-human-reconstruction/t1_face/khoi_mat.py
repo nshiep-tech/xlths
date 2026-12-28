@@ -27,6 +27,15 @@ def mui(X):
     for sg in (1, -1):
         c = TAM*[sg, 1, 1]; d = X-c; r = np.sqrt((d[:, 0]/.0060)**2+(d[:, 1]/.0095)**2+(d[:, 2]/.0062)**2); w = np.exp(-(np.maximum(r-.75, 0)/.55)**2)*(np.arange(len(X)) < NG)*ss(0, .0030, X[:, 0]*sg); O[:, 0] += sg*.0010*w; O[:, 2] += (-.42*d[:, 2]+.0004)*w
     return O
+RANH = np.array([[12.4, 9.5], [14.3, 6.0], [15.6, 1.5], [15.6, -3.0], [14.6, -6.4], [12.5, -8.4], [9.5, -9.3]])/1e3   # ranh canh mui trai (ngang, cao) doc tu anh truoc
+def do_ranh(p):
+    """khoang cach (m) toi ranh canh mui, + la phia ma, - la phia canh; va vi tri doc ranh 0 (tren) .. 1 (duoi)"""
+    q = np.stack([np.abs(p[..., 0]), p[..., 2]], -1); a, b = RANH[:-1], RANH[1:]; e = b-a; t = np.clip(((q[..., None, :]-a)*e).sum(-1)/(e**2).sum(-1), 0, 1); c = a+e*t[..., None]; h = q[..., None, :]-c; d = np.linalg.norm(h, axis=-1); i = d.argmin(-1); g = lambda x: np.take_along_axis(x, i[..., None], -1)[..., 0]
+    return g(d)*np.sign(g(e[:, 0]*h[..., 1]-e[:, 1]*h[..., 0])), (i+g(t))/len(a)
+def ranh_canh(X):
+    """khuon goc co canh mui tan vao ma: an ranh vao trong, lam day canh mui, hai ben nhu nhau"""
+    d, t = do_ranh(X); v = (np.arange(len(X)) < NG)*(X[:, 1] < -.078)*(np.abs(X[:, 0]) > .006); k = v*ss(0, .35, t)*ss(1.0, .7, t); O = X.copy(); sg = np.sign(X[:, 0]); O[:, 1] += .0013*np.exp(-((d-.0004)/.0017)**2)*k
+    c = v*np.exp(-((d+.0032)/.0024)**2)*ss(.05, .5, t); O[:, 0] += sg*.0007*c; O[:, 1] -= .0005*c; O[:, 2] -= .0006*c*ss(.5, .85, t); return O
 def sau_mui(X, F, ao):
     """khoang cach theo luoi tu mieng lo vao trong"""
     v = np.where((np.abs(X[:, 0]) < .020) & (X[:, 1] < -.085) & (np.abs(X[:, 2]+.002) < .020) & (np.arange(len(X)) < NG))[0]; E = np.vstack([F[:, [i, (i+1) % 4]] for i in range(4)]+[F[:, [0, 2]], F[:, [1, 3]]]); E = E[np.isin(E, v).all(1) & (E[:, 0] != E[:, 1])]

@@ -1,6 +1,7 @@
 """Gop 3 anh thanh MOT lop mau co dinh tren luoi (hoa nhieu tang), xuat GLB co san anh sang (unlit)."""
 from grid_render import *
 import khoi_mat
+from scipy.spatial import cKDTree
 import json, struct, mep_toc, mat_mieng, long_mi, lay_bieu_cam, nhan_cau, mi_mat
 s01 = lambda a, b, x: (lambda t: t*t*(3-2*t))(np.clip((x-a)/(b-a), 0, 1))
 def pull(im, m, n=10):
@@ -163,9 +164,12 @@ def inside():
     for l in open(os.environ['ICT']+'/generic_neutral_mesh.obj'):
         if l.startswith('usemtl'): m = l.split()[1]
         elif l.startswith('f ') and m in fs: a = [int(t.split('/')[0])-1 for t in l.split()[1:]]; fs[m].append(a if len(a) == 4 else a+[a[-1]])
-    for k, c in (('M_Teeth', (212, 222, 232)), ('M_GumsTongue', (98, 92, 172))):
-        F = np.array(fs[k]); t = np.vstack([F[:, [0, 1, 2]], F[:, [0, 2, 3]]]); y = X[t][..., 1]; y0 = X[np.unique(t), 1].min(); u = np.clip((y-y0)/.035, .02, .98); im = (np.array(c)[None, None]*(1-.85*np.linspace(0, 1, 64)[None, :, None]**.6)).repeat(8, 0).astype(np.uint8); o.append((k[2:], V, Nn, t, np.stack([u, np.full_like(u, .5)], -1), cv2.imencode('.jpg', im, [1, 95])[1].tobytes(), 0))
+    for k, c in (('M_Teeth', (212, 222, 232)), ('M_GumsTongue', (118, 108, 186))):
+        F = np.array(fs[k]); t = np.vstack([F[:, [0, 1, 2]], F[:, [0, 2, 3]]]); y = X[t][..., 1]; y0 = X[np.unique(t), 1].min(); u = np.clip((y-y0)/.035, .02, .98); w_ = np.clip(np.linspace(0, 1, 64)/.62, 0, 1)[None, :, None]**.8; im = (np.array(c)[None, None]*(1-w_)+np.array([26, 20, 46])*w_).repeat(8, 0).astype(np.uint8); o.append((k[2:], V, Nn, t, np.stack([u, np.full_like(u, .5)], -1), cv2.imencode('.jpg', im, [1, 95])[1].tobytes(), 0))
     return o
+def trong_da(pos, m, D, N):
+    """1 = diem mang toc nam ngoai da, 0 = chim duoi da (phia truoc): bo di de cau may khong lam soi toc ngam loi ra"""
+    p = pos[m]; i = cKDTree(D).query(p, workers=-1)[1]; h = ((p-D[i])*N[i]).sum(1); w = np.ones(m.shape, np.float32); w[m] = np.maximum(s01(-.0006, .0002, h), s01(-.045, -.03, p[:, 1])); return w
 def main():
     nX = len(X); ne = 40*24; bs = nX+2*ne; parts = []; tri = lambda F: np.vstack([F[:, [0, 1, 2]], F[:, [0, 2, 3]]]); enc = lambda im, a=None, ql=92: cv2.imencode('.jpg', im, [1, ql])[1].tobytes() if a is None else cv2.imencode('.webp', np.dstack([im, a*255]).clip(0, 255).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 90])[1].tobytes()
     bui_ = V[bs+200*140:].mean(0); ee_ = lambda p: (lambda q_: np.hypot((q_[:, 0]-684)/72, (q_[:, 1]-556)/108)+9*(np.abs(p[:, 0]) < .04))(proj(np.c_[np.abs(p[:, 0]), p[:, 1:]], PO['left'])[0])
@@ -173,13 +177,14 @@ def main():
     sx = np.abs(pos[..., 0]); Pq, _ = proj(np.stack([sx, y, z], -1).reshape(-1, 3), PO['left']); ex_, ey_ = Pq[:, 0].reshape(sx.shape), Pq[:, 1].reshape(sx.shape); ear = s01(1.25, 1., np.hypot((ex_-684)/72, (ey_-556)/108))*(sx > .04)*m
     line = 640+(ey_-470)*.38; under = np.maximum(s01(line+20, line+50, ex_), s01(505, 490, ey_)); a = a*(1-ear)+under*ear       # duoi vanh tai: co toc o phia tren va phia sau
     fr = s01(.0, -.03, y); a *= s01(-.078, -.066, z)*(1-fr)+fr*s01(-.02, .0, z); a = np.maximum(a, s01(112, 120, ph)*s01(-.015, .005, z)*m); a = np.maximum(a, s01(80, 90, ph)*s01(.03, .045, z)*m)
-    n_, lb_, st_, _ = cv2.connectedComponentsWithStats((a > .3).astype(np.uint8)); a *= np.r_[1, st_[1:, 4] > 6000][lb_]; n_, lb_, st_, _ = cv2.connectedComponentsWithStats((a < .3).astype(np.uint8)); a = np.where(np.r_[0, st_[1:, 4] < 3000][lb_] > 0, 1, a); a = cv2.GaussianBlur(mep_toc.mep(a.astype(np.float32), pos, m, C1, bui_).astype(np.float32), (0, 0), .8); a = (a*(1-ear)+np.minimum(a, under)*ear).astype(np.float32); cv2.imwrite(f'{W}/bk_toc.png', o); cv2.imwrite(f'{W}/bk_toca.png', a*255); o = mep_toc.soi_ve_bui(o, a, pos, m, C1, bui_); cv2.imwrite(f'{W}/bk_toc.png', o); toc_ = ('toc', V, Nn, T_, U, enc(o, a), 1); Dt = pos[::3, ::3][(a*m)[::3, ::3] > .45]
+    n_, lb_, st_, _ = cv2.connectedComponentsWithStats((a > .3).astype(np.uint8)); a *= np.r_[1, st_[1:, 4] > 6000][lb_]; n_, lb_, st_, _ = cv2.connectedComponentsWithStats((a < .3).astype(np.uint8)); a = np.where(np.r_[0, st_[1:, 4] < 3000][lb_] > 0, 1, a); a = cv2.GaussianBlur(mep_toc.mep(a.astype(np.float32), pos, m, C1, bui_).astype(np.float32), (0, 0), .8); a = (a*(1-ear)+np.minimum(a, under)*ear).astype(np.float32); vs_ = np.unique(FV[FM == 0]); a = (a*trong_da(pos, m, V[vs_], Nn[vs_])).astype(np.float32); cv2.imwrite(f'{W}/bk_toc.png', o); cv2.imwrite(f'{W}/bk_toca.png', a*255); o = mep_toc.soi_ve_bui(o, a, pos, m, C1, bui_); cv2.imwrite(f'{W}/bk_toc.png', o); toc_ = ('toc', V, Nn, T_, U, enc(o, a), 1); Dt = pos[::3, ::3][(a*m)[::3, ::3] > .45]
     sk = {}; sk0 = {}
     for nme, bk, S in (('mat', 0, 2048), ('gay', 1, 1024)):
         f = FM == bk; T_, U = tri(FV[f]), VT[tri(FT[f])]-[bk, 0]; o, al, pos, m = bake(U, T_, S, False); sk0[nme] = (tran(o, pos, m) if nme == 'mat' else o, pos, m); uu = U.reshape(-1, 2); px = np.stack([uu[:, 0]*S-.5, (1-uu[:, 1])*S-.5], 1); co = np.full((len(V), 3), np.nan); co[T_.ravel()] = remap(cv2.GaussianBlur(o.astype(np.float32), (0, 0), S/300), px[:, 0], px[:, 1]); sk[nme] = (o, pos, m, T_, U, px, co, S)
     deuda(sk0); FQ = FV[~FM]; vm = np.unique(FQ); vm = vm[(np.abs(X[vm, 0]) < .020) & (X[vm, 1] < -.085) & (np.abs(X[vm, 2]+.002) < .020)]; ao = np.ones(len(V)); ao[vm] = mat_mieng.toi(X, FQ, vm); ha_ = np.linalg.norm(lay_bieu_cam.doc(W+'/bieu_cam.npz')['jawOpen'], axis=1)*1e3; al_ = np.zeros(len(V)); al_[:len(X)] = ha_ > ha_[np.abs(X[:, 2]+.047) < .02].max()*.5; sau_ = mat_mieng.min_luoi(khoi_mat.sau_mui(X, FQ, ao), FQ, 1); ao = mat_mieng.min_luoi(ao, FQ, 6); o, pos, m = sk0['mat']; _, _, _, T_, U, px, _, S = sk['mat']; kin = zbuf(U.reshape(-1, 2)*[S, -S]+[0, S], np.zeros(len(px)), np.arange(len(px)).reshape(-1, 3), ao[T_.ravel()][:, None], S)[1][..., 0]; kin = np.where(m, kin, 1).astype(np.float32); dm = zbuf(U.reshape(-1, 2)*[S, -S]+[0, S], np.zeros(len(px)), np.arange(len(px)).reshape(-1, 3), al_[T_.ravel()][:, None], S)[1][..., 0]; sau_ = zbuf(U.reshape(-1, 2)*[S, -S]+[0, S], np.zeros(len(px)), np.arange(len(px)).reshape(-1, 3), sau_[T_.ravel()][:, None], S)[1][..., 0]
     if CHINH: [sk0.__setitem__(n, (mau_chinh(n, *sk0[n]), *sk0[n][1:])) for n in sk0]
-    o = long_mi.xoa_in(sk0['mat'][0], pos, m, X, FQ, proj, PO['front']); o = mep_toc.vet_moi(o, pos, m, dm, proj, PO['front'], RL, ref['front']); sk0['mat'] = (mep_toc.lo_mui(o, m, kin, pos, sau_), pos, m)
+    mep_toc.sau_tai(sk0, ee_)
+    o = long_mi.xoa_in(sk0['mat'][0], pos, m, X, FQ, proj, PO['front']); o = mep_toc.vet_moi(o, pos, m, dm, proj, PO['front'], RL, ref['front']); o = mep_toc.khoe_moi(o, pos, m, proj, PO['front'], RL); d_, t_ = khoi_mat.do_ranh(pos); k_ = (np.exp(-((d_-.0003)/np.where(d_ > 0, .0016, .0009))**2)*s01(.12, .5, t_)*s01(1., .85, t_)*(pos[..., 1] < -.075)*m)[..., None]; o = o*(1-k_*np.array([.13, .13, .07])); sk0['mat'] = (mep_toc.lo_mui(o, m, kin, pos, sau_), pos, m)
     for nme in sk: o = sk0[nme][0]; _, pos, m, T_, U, px, _, S = sk[nme]; co = np.full((len(V), 3), np.nan); co[T_.ravel()] = remap(cv2.GaussianBlur(o.astype(np.float32), (0, 0), S/300), px[:, 0], px[:, 1]); sk[nme] = (o, pos, m, T_, U, px, co, S)
     for nme, other, sh in (('mat', 'gay', .7), ('gay', 'mat', .3)):
         o, pos, m, T_, U, px, co, S = sk[nme]; vv = T_.ravel(); df = (sk[other][6]-co)[vv]*sh; j = ~np.isnan(df[:, 0]) & (ee_(V[vv]) > 1.35) & ((V[vv, 1] > -.045) | (V[vv, 2] < -.06)); D0, M0 = np.zeros((S, S, 3), np.float32), np.zeros((S, S), np.float32); 

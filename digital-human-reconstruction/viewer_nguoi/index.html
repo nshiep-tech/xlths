@@ -13,13 +13,16 @@ header b{display:block;font-size:17px}header span{font-size:14px;color:#4c5870}
 nav{background:#fff;padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:grid;gap:8px;justify-content:center}
 .row{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
 button{min-height:44px;padding:0 9px;border:1px solid #c9c4dc;border-radius:8px;background:#fff;color:#1d2433;font:inherit;font-size:15px;cursor:pointer}
+#loi{position:absolute;left:50%;top:40px;transform:translateX(-50%);max-width:min(86%,420px);width:max-content;padding:8px 14px;border-radius:14px;background:rgba(255,255,255,.94);border:1px solid #c9c4dc;font-size:15px;text-align:center;pointer-events:none}#loi[hidden]{display:none}
+#hoi{flex:none;align-self:center;margin-top:8px;width:min(92%,420px);display:flex;gap:6px}#hoi input{flex:1;min-width:0;min-height:44px;padding:0 12px;border:1px solid #c9c4dc;border-radius:22px;background:rgba(255,255,255,.94);color:#1d2433;font:inherit;font-size:16px}#hoi button{border-radius:22px;padding:0 14px}#hoi input:focus-visible{outline:3px solid #6c5bb8;outline-offset:1px}
 select{min-height:44px;padding:0 8px;border:1px solid #c9c4dc;border-radius:8px;background:#fff;color:#1d2433;font:inherit;font-size:15px}
 button[aria-pressed=true]{background:#dcd5f7;border-color:#6c5bb8}button:focus-visible{outline:3px solid #6c5bb8;outline-offset:1px}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/","@pixiv/three-vrm-springbone":"https://cdn.jsdelivr.net/npm/@pixiv/three-vrm-springbone@3.7.0/lib/three-vrm-springbone.module.min.js"}}</script></head>
 <body>
 <header><b>NGUYỄN SỸ HIỆP</b><span>Trường Đại học Công nghệ Thông tin và Truyền thông, Đại học Thái Nguyên</span></header>
-<main id="stage"><div id="msg" role="status">Đang tải mô hình…</div><div id="stat"></div></main>
+<main id="stage"><div id="msg" role="status">Đang tải mô hình…</div><div id="stat"></div><div id="loi" role="status" hidden></div></main>
+<form id="hoi" autocomplete="off"><input aria-label="Nói với Hân" placeholder="Nói với Hân, hoặc chạm vào mặt" maxlength="120" enterkeyhint="send"><button>Gửi</button></form>
 <nav aria-label="Điều khiển">
 <div class="row" id="views"></div>
 <div class="row" id="moves"></div>
@@ -31,6 +34,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { taoToc } from './toc.js';
 import { taoMat, CAM_XUC } from './bieu_cam.js';
+import { FacialBehaviorAdapter } from './hanh_vi.js';
 const $ = s => document.querySelector(s), stage = $('#stage'), msg = $('#msg');
 const MOVES = [['Đứng', 'stand'], ['Squat', 'squat'], ['Giơ tay', 'raise'], ['Nâng tạ', 'curl']];
 const VIEWS = [['Phải', -90], ['Chếch', -45], ['Trước', 0], ['Chếch', 45], ['Trái', 90], ['Sau', 180]];
@@ -64,7 +68,10 @@ try {
   // bieu cam: chop mat ngau nhien, noi thu, cuoi
   const face = ms.filter(o => o.morphTargetDictionary), now = {}, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const put = (k, v, s = 1) => { now[k] = (now[k] || 0) + (v - (now[k] || 0)) * s; face.forEach(o => { const i = o.morphTargetDictionary[k]; if (i !== undefined) o.morphTargetInfluences[i] = now[k]; }); };
-  let hold = null; const mat = taoMat(T, g.scene, { cam, tinh: calm, chong: true }); window.__mat = mat; $('#cx').innerHTML = Object.entries(CAM_XUC).map(([k, e]) => `<option value="${k}">${e.ten}</option>`).join(''); $('#cx').onchange = e => mat.camXuc.dat(e.target.value);
+  let hold = null; const mat = taoMat(T, g.scene, { cam, tinh: calm, chong: true }); window.__mat = mat; $('#cx').innerHTML = Object.entries(CAM_XUC).map(([k, e]) => `<option value="${k}">${e.ten}</option>`).join(''); $('#cx').onchange = e => { hv.datNen(e.target.value); mat.camXuc.dat(e.target.value); };
+  const loi = $('#loi'); let loiT = 0; const hv = new FacialBehaviorAdapter(T, g.scene, mat, { khiDoi: (chu, cx, noi) => { clearTimeout(loiT); loi.hidden = !chu; loi.textContent = noi ? chu : chu && cx ? `${chu}: ${CAM_XUC[cx].ten.toLowerCase()}` : chu; } }); window.__hv = hv; window.__cam = cam;
+  $('#hoi').addEventListener('submit', e => { e.preventDefault(); const i = $('#hoi input'), c = i.value.trim(); if (c) hv.nghe(c); i.value = ''; });
+  { let x = 0, y = 0, t = 0, so = 0; const e_ = r.domElement; e_.addEventListener('pointerdown', e => { so++; x = e.clientX; y = e.clientY; t = so === 1 ? performance.now() : 0; }); addEventListener('pointercancel', () => { so = 0; }); addEventListener('pointerup', e => { so = Math.max(0, so - 1); if (e.target !== e_ || Math.hypot(e.clientX - x, e.clientY - y) > 9 || performance.now() - t > 400) return; const b = e_.getBoundingClientRect(); hv.chamTai((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2, cam); }); }
   // xuong: tu the nghi khong xoay, nen xoay theo truc the gioi (x: trai nhan vat, y: len, z: truoc)
   const B = {}; g.scene.traverse(o => { if (o.isBone) B[o.name] = o; }); const rest = {}; g.scene.updateMatrixWorld(true); for (const k in B) rest[k] = B[k].getWorldPosition(new T.Vector3());
   const root = B.Root, home = root.position.clone(), v = new T.Vector3(), ea = new T.Euler(), qa = new T.Quaternion(), D = Math.PI / 180; let mv = 'stand', pose = null;
@@ -88,6 +95,6 @@ try {
   window.__ms = ms; window.__B = B; window.__pose = p => { pose = p; };
   const CAU = ['Hạ người xuống từ từ, giữ lưng thẳng.', 'Tốt lắm, thêm một lần nữa nào!', 'Hít vào, rồi thở ra khi đứng lên.']; let cau = 0, nghi = 0;
   window.__set = o => { hold = o; }; let n = 0, t0 = performance.now();
-  r.setAnimationLoop(() => { if (hold) for (const k in hold) put(k, hold[k]); body(performance.now()); { const q = performance.now(), dt = (q - tr) / 1000; if (st.talk && !mat.noi.dang && (nghi -= dt) <= 0) { mat.noi.doc(CAU[cau++ % 3]); nghi = .8; } if (!hold) mat.chay(dt); toc.chay(dt); tr = q; } c.update(); r.render(scene, cam); n++; const t = performance.now(); if (t - t0 > 1000) { $('#stat').textContent = `${tri.toLocaleString('vi-VN')} tam giác, ${Math.round(n * 1000 / (t - t0))} hình/giây`; n = 0; t0 = t; } });
+  r.setAnimationLoop(() => { if (hold) for (const k in hold) put(k, hold[k]); body(performance.now()); { const q = performance.now(), dt = (q - tr) / 1000; if (st.talk && !mat.noi.dang && (nghi -= dt) <= 0) { mat.noi.doc(CAU[cau++ % 3]); nghi = .8; } hv.tat = st.talk; if (!hold) { hv.chay(dt); mat.chay(dt); } toc.chay(dt); tr = q; } c.update(); r.render(scene, cam); n++; const t = performance.now(); if (t - t0 > 1000) { $('#stat').textContent = `${tri.toLocaleString('vi-VN')} tam giác, ${Math.round(n * 1000 / (t - t0))} hình/giây`; n = 0; t0 = t; } });
 } catch (e) { msg.hidden = false; msg.textContent = 'Không mở được mô hình 3D: ' + e.message; }
 </script></body></html>

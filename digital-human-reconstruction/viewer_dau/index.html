@@ -18,17 +18,19 @@ nav{flex:none;min-width:0;grid-template-columns:minmax(0,1fr)}
 #bang{position:absolute;right:10px;top:84px;max-height:calc(100% - 300px);width:300px;overflow:auto;background:rgba(255,255,255,.95);border:1px solid #c9c4dc;border-radius:12px;padding:12px}#bang[hidden]{display:none}
 #bang label{display:grid;grid-template-columns:1fr auto;gap:0 8px;font-size:14px;margin-top:6px}#bang input{grid-column:1/-1;width:100%;height:30px;accent-color:#6c5bb8;touch-action:pan-y}#bang output{color:#4c5870;font-variant-numeric:tabular-nums}#bang .row{justify-content:flex-start;margin-top:10px}#bang video{width:100%;margin-top:8px;border-radius:8px}
 @media(max-width:640px){#bang{position:static;flex:none;width:auto;height:27dvh;max-height:none;border-width:1px 0;border-radius:0}#bang:not([hidden])~nav #views{display:none}#views{gap:4px;flex-wrap:nowrap}#views button{padding:0 7px;font-size:14px}}
+#loi{position:absolute;left:50%;top:40px;transform:translateX(-50%);max-width:min(86%,420px);width:max-content;padding:8px 14px;border-radius:14px;background:rgba(255,255,255,.94);border:1px solid #c9c4dc;font-size:15px;text-align:center;pointer-events:none}#loi[hidden]{display:none}
+#hoi{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);width:min(92%,420px);display:flex;gap:6px}#hoi input{flex:1;min-width:0;min-height:44px;padding:0 12px;border:1px solid #c9c4dc;border-radius:22px;background:rgba(255,255,255,.94);color:#1d2433;font:inherit;font-size:16px}#hoi button{border-radius:22px;padding:0 14px}#hoi input:focus-visible{outline:3px solid #6c5bb8;outline-offset:1px}
 button[aria-pressed=true]{background:#dcd5f7;border-color:#6c5bb8}button:focus-visible{outline:3px solid #6c5bb8;outline-offset:1px}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/","@pixiv/three-vrm-springbone":"https://cdn.jsdelivr.net/npm/@pixiv/three-vrm-springbone@3.7.0/lib/three-vrm-springbone.module.min.js"}}</script></head>
 <body>
 <header><b>NGUYỄN SỸ HIỆP</b><span>Trường Đại học Công nghệ Thông tin và Truyền thông, Đại học Thái Nguyên</span></header>
-<main id="stage"><div id="msg" role="status">Đang tải mô hình…</div><div id="stat"></div></main>
+<main id="stage"><div id="msg" role="status">Đang tải mô hình…</div><div id="stat"></div><div id="loi" role="status" hidden></div><form id="hoi" autocomplete="off"><input aria-label="Nói với Hân" placeholder="Nói với Hân, hoặc chạm vào mặt" maxlength="120" enterkeyhint="send"><button>Gửi</button></form></main>
 <section id="bang" aria-label="Bảng chỉnh biểu cảm" hidden></section>
 <nav aria-label="Điều khiển">
 <div class="row" id="views"></div>
 <div class="row" id="cx" aria-label="Cảm xúc"></div>
-<div class="row"><button id="spin" aria-pressed="false">Tự xoay</button><button id="talk" aria-pressed="false">Nói thử</button><button id="nghe" aria-pressed="false">Lắng nghe</button><button id="lac" aria-pressed="false">Lắc đầu</button><button id="mo" aria-pressed="false" aria-controls="bang">Bảng chỉnh</button><button data-m="tex" aria-pressed="true">Có màu</button><button data-m="clay" aria-pressed="false">Khối</button><button data-m="wire" aria-pressed="false">Lưới</button></div>
+<div class="row"><button id="spin" aria-pressed="false">Tự xoay</button><button id="talk" aria-pressed="false">Nói thử</button><button id="nghe" aria-pressed="false">Lắng nghe</button><button id="lac" aria-pressed="false">Lắc đầu</button><button id="cham" aria-pressed="true">Chạm mặt</button><button id="mo" aria-pressed="false" aria-controls="bang" aria-label="Bảng chỉnh">Chỉnh</button><button data-m="tex" aria-pressed="true">Có màu</button><button data-m="clay" aria-pressed="false">Khối</button><button data-m="wire" aria-pressed="false">Lưới</button></div>
 </nav>
 <script type="module">
 import * as T from 'three';
@@ -36,6 +38,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { taoToc } from './toc.js';
 import { taoMat, CAM_XUC } from './bieu_cam.js';
+import { FacialBehaviorAdapter } from './hanh_vi.js';
 const $ = s => document.querySelector(s), stage = $('#stage'), msg = $('#msg');
 const VIEWS = [['Phải', -90], ['Chếch', -45], ['Trước', 0], ['Chếch', 45], ['Trái', 90], ['Sau', 180]];
 $('#views').innerHTML = VIEWS.map(([n, a]) => `<button data-a="${a}" aria-label="Góc ${a} độ">${n}</button>`).join('');
@@ -60,7 +63,8 @@ try {
   new ResizeObserver(() => { const a = c.getAzimuthalAngle() * 180 / Math.PI; fit(); go(a); }).observe(stage);
   document.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.a) { c.autoRotate = false; $('#spin').setAttribute('aria-pressed', false); go(+b.dataset.a); }
-    else if (b.id === 'talk' || b.id === 'nghe' || b.id === 'lac') { st[b.id] = !st[b.id]; b.setAttribute('aria-pressed', st[b.id]); mat.nghe = +st.nghe; mat.lac = +st.lac; if (b.id === 'talk' && !st.talk) mat.noi.phat([]); }
+    else if (b.id === 'talk' || b.id === 'nghe' || b.id === 'lac') { st[b.id] = !st[b.id]; b.setAttribute('aria-pressed', st[b.id]); mat.nghe = hv.ngheNen = +st.nghe; hv.tat = st.talk; mat.lac = +st.lac; if (b.id === 'talk' && !st.talk) mat.noi.phat([]); }
+    else if (b.id === 'cham') { hv.bat = !hv.bat; b.setAttribute('aria-pressed', hv.bat); $('#hoi input').placeholder = hv.bat ? 'Nói với Hân, hoặc chạm vào mặt' : 'Nói với Hân'; }
     else if (b.dataset.c) chon(b.dataset.c);
     else if (b.id === 'mo') { const m = $('#bang').hidden; $('#bang').hidden = !m; b.setAttribute('aria-pressed', m); }
     else if (b.id === 'het') { chay = chay ? null : { i: 0, t: 0 }; b.setAttribute('aria-pressed', !!chay); }
@@ -72,7 +76,11 @@ try {
   // bieu cam, mat, dau: xem bieu_cam.js. Toc dua theo dau va theo tay xoay hinh
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, mat = taoMat(T, g.scene, { cam, tinh: calm }), CAU = ['Chào anh, em là Hân.', 'Hôm nay mình tập phần chân nhé, nhớ khởi động kỹ trước khi vào bài.', 'Anh hít sâu, giữ lưng thẳng, rồi từ từ hạ người xuống.', 'Tốt lắm, thêm một lần nữa nào!']; let chay = null, cauSo = 0, nghiNoi = 0;
   $('#cx').innerHTML = Object.entries(CAM_XUC).map(([k, e]) => `<button data-c="${k}" aria-pressed="${k === 'thuong'}">${e.ten}</button>`).join('');
-  const chon = k => { mat.camXuc.dat(k, +($('#bang input')?.value ?? 1)); document.querySelectorAll('[data-c]').forEach(x => x.setAttribute('aria-pressed', x.dataset.c === k)); };
+  const danh = k => document.querySelectorAll('[data-c]').forEach(x => x.setAttribute('aria-pressed', x.dataset.c === k));
+  const loi = $('#loi'); let loiT = 0; const hv = new FacialBehaviorAdapter(T, g.scene, mat, { khiDoi: (chu, cx, noi) => { clearTimeout(loiT); loi.hidden = !chu; loi.textContent = noi ? chu : chu && cx ? `${chu}: ${CAM_XUC[cx].ten.toLowerCase()}` : chu; danh(cx || hv.nen); } }); window.__hv = hv; window.__cam = cam;
+  $('#hoi').addEventListener('submit', e => { e.preventDefault(); const i = $('#hoi input'), c = i.value.trim(); if (c) hv.nghe(c); i.value = ''; });
+  { let x = 0, y = 0, t = 0, so = 0; const e_ = r.domElement; e_.addEventListener('pointerdown', e => { so++; x = e.clientX; y = e.clientY; t = so === 1 ? performance.now() : 0; }); addEventListener('pointercancel', () => { so = 0; }); addEventListener('pointerup', e => { so = Math.max(0, so - 1); if (e.target !== e_ || Math.hypot(e.clientX - x, e.clientY - y) > 9 || performance.now() - t > 400) return; const b = e_.getBoundingClientRect(); hv.chamTai((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2, cam); }); }
+  const chon = k => { hv.datNen(k); mat.camXuc.dat(k, +($('#bang input')?.value ?? 1)); danh(k); };
   // bang chinh tay
   const THANH = [['Cường độ cảm xúc', 'cuong', 0, 1, 1], ['Cười', 'mouthSmile', 0, 1, 0], ['Cười lệch (bên trái)', 'mouthSmile_L', 0, 1, 0], ['Mày trong nhướn', 'browInnerUp', 0, 1, 0], ['Mày ngoài nhướn', 'browOuterUp', 0, 1, 0], ['Nhíu mày', 'browDown', 0, 1, 0], ['Mí khép', 'eyeBlink', 0, 1, 0], ['Mắt nhìn ngang', 'ngang', -30, 30, 0], ['Mắt nhìn dọc', 'doc', -22, 18, 0], ['Há miệng', 'jawOpen', 0, .75, 0], ['Chu môi', 'mouthPucker', 0, 1, 0], ['Mím môi', 'mouthPress', 0, 1, 0], ['Nhăn mũi', 'noseSneer', 0, 1, 0], ['Nhịp chớp mắt', 'nhip', 0, 3, 1]];
   const so = (v, k) => k === 'ngang' || k === 'doc' ? Math.round(v) + '°' : k === 'nhip' ? (+v).toFixed(1) + ' lần' : Math.round(v * 100) + '%';
@@ -82,7 +90,7 @@ try {
   const quayPhim = b => { const o = $('#phim'); if (!window.MediaRecorder || !r.domElement.captureStream) { o.textContent = 'Trình duyệt này không quay được.'; return; } const m = new MediaRecorder(r.domElement.captureStream(30)), d = []; b.disabled = true; m.ondataavailable = e => d.push(e.data); m.onstop = () => { b.disabled = false; const u = URL.createObjectURL(new Blob(d, { type: m.mimeType })); o.innerHTML = `<video src="${u}" controls playsinline loop></video>`; }; m.start(); setTimeout(() => m.stop(), 6000); };
   const tam = new T.Object3D(); scene.add(tam); const toc = taoToc(T, g.scene, { tam, gio: calm ? 0 : 1 }); let tr = performance.now(), giu = false; const dau = g.scene.getObjectByName('head'), ea = new T.Euler();
   const quay = dt => { if (chay && (chay.t -= dt) <= 0) { const k = Object.keys(CAM_XUC); chon(k[chay.i++ % 16]); chay.t = 3.2; }
-    if (st.talk && !mat.noi.dang && (nghiNoi -= dt) <= 0) { mat.noi.doc(CAU[cauSo++ % CAU.length]); nghiNoi = .7; } mat.chay(dt);
+    if (st.talk && !mat.noi.dang && (nghiNoi -= dt) <= 0) { mat.noi.doc(CAU[cauSo++ % CAU.length]); nghiNoi = .7; } hv.chay(dt); mat.chay(dt);
     const d = Math.atan2(Math.sin(c.getAzimuthalAngle() - tam.rotation.y), Math.cos(c.getAzimuthalAngle() - tam.rotation.y)), m = 5 * dt; tam.rotation.y += Math.max(-m, Math.min(m, d)); toc.chay(dt); };
   const put = o => { const w = {}; const D = { smile: 'mouthSmile', funnel: 'mouthFunnel', pucker: 'mouthPucker', stretch: 'mouthStretch', browUp: 'browInnerUp' }; for (const k in o) { const q = D[k] || k; w[q] = w[q + '_L'] = w[q + '_R'] = o[k]; } mat.rig.ghi(w); };
   window.__toc = toc; window.__mat = mat; window.__buoc = (s, dt = 1 / 60) => { giu = true; for (let i = 0; i < s / dt; i++) quay(dt); }; window.__chon = chon; let hold = null; window.__canh = g.scene; window.__dau = (x, y, z, dt) => { giu = true; dau.quaternion.setFromEuler(ea.set(x, y, z)); toc.chay(dt); }; window.__set = o => { hold = o; }; let n = 0, t0 = performance.now();

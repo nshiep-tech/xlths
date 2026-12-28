@@ -71,6 +71,11 @@ Trục: Python x = trái nhân vật, y < 0 là phía trước, z lên. GLB: y l
 | Vệt đen trên má | Lớp màu hiệu chỉnh tính trên khối cũ | Đổi khối mặt thì phải chạy lại `goi_du_lieu.py` + `chinh.py` |
 | Ánh mắt dại, không có hồn | Nhãn cầu là ảnh in cả da, tâm đặt lệch: hai mắt toả ra ngoài và ngước 8 độ, lại đứng im | `nhan_cau.py`: tròng đen tròn đủ ở giữa cầu, bóng mi và đốm sáng ở lớp `mat_bong` đứng yên; `mat_mieng.cau` dời tâm; mắt đảo, chớp, tụ vào người xem trong `bieu_cam.js` |
 | Mí chui vào mắt khi nheo, chớp nửa chừng | Hình biểu cảm đi theo đường thẳng, mắt là mặt cong | `mi_mat.sua`: đẩy mí ra mặt cầu, thêm hình phụ `eyeBlinkHalf`. Không áp phép đẩy cho hình cười (da trong mí trồi ra) |
+| Vệt xám trên trán khi cau mày | `toi_da` tô chân tóc lên da theo cả phần mảng tóc chìm dưới da; bình thường bị che, cau mày thì lộ | `bake.trong_da` bỏ phần tóc chìm, `toi_da` không tô vùng trán. Dùng `AN=toc,soi` của `can_dau.js` để ẩn từng phần mà tìm |
+| Mảng da khác tông sau tai, vệt dọc ở gáy | Hai mảnh UV `mat`, `gay` tô bù riêng vì ảnh không thấy | `mep_toc.sau_tai`: nội suy màu theo vị trí 3D, chung cho hai mảnh, lấy mẫu đối xứng hai bên |
+| Cánh mũi tan vào má khi nhìn chếch | Khối ICT thiếu rãnh cánh mũi | `khoi_mat.ranh_canh`, ranh đọc từ ảnh bằng cách chiếu lưới mm lên ảnh trước |
+| Đốm đen mép môi khi há, cười | Bóng khoé in trong ảnh bị kéo dãn; răng hàm màu xám | `mep_toc.khoe_moi`, màu răng tối dần về màu khoang miệng |
+| Tóc chui vào má khi lắc đầu | Vật cản là quả cầu gần đúng, lại bị thu nhỏ | `toc.js` `truongDa`: bán kính da thật quanh trục đầu; `dayRa` đẩy nốt. Đo bằng `cong_cu/thu_va_cham.js` (tối đa 3,0% đỉnh chìm còn 0,4%). Phải bỏ vành tai khỏi trường, nếu không lọn tóc bị hất ngang |
 | Lỗ mũi thành mảng phẳng | Bóng lỗ mũi in trong ảnh lệch với lỗ thật | `lo_mui`: xoá bóng in, tô tối theo độ kín của khối |
 | Răng, vạch tối in trên môi khi há miệng | Khe môi trong ảnh bị chiếu lên môi | `vet_moi`: lấy vân môi thật phản chiếu qua mép |
 | Tóc xoắn, bay ngược khi đi, chạy | Lực lò xo yếu so với quán tính, clip có giật nhỏ giữa khung hình | `toc.js`: khung tham chiếu bám đầu có trễ, tăng cản, giới hạn góc từng đốt (`VRMSpringBoneLimitCone`) |
@@ -99,4 +104,6 @@ Lòng mũi còn một màu, viền gắt khi nhìn sát từ dưới; nón giớ
 - Điều khiển: `viewer_dau/bieu_cam.js` (chép y hệt sang `viewer_nguoi`, `viewer_dong`). Bảng 16 trạng thái là `CAM_XUC`; `taoMat(T, canh, { cam, chong })`, `chong: true` khi thân đã đặt tư thế đầu. `mat.camXuc.dat('vui', 1, { giay })`, `mat.noi.doc('...')`, `mat.nghe = 1`, `mat.nhin.khoa = [ngang, doc]`.
 - Da không nhận đèn nên nếp nhăn phải tự tính: bóng theo hình (`bong`) và nếp mảnh vẽ trong bộ đổ bóng (`nhan`).
 - Kiểm: `node cong_cu/thu_mat.js <thư mục> cam_xuc|mat|chuyen|trang|nguoi|dong [góc] [0|1]`. Luôn chụp `mat` (soi gần) với cười, giận: lỗi mí chỉ thấy khi soi gần.
+- Phản ứng: `viewer_dau/hanh_vi.js` (chép sang hai trang kia). `VUNG`: chạm vùng nào ra cảm xúc gì; `SU_KIEN`: chuỗi cảm xúc, lời, gật/lắc; `hieu(cau)`: luật từ khoá tiếng Việt, thay hàm này để gắn mô hình ngôn ngữ. Thử: `node cong_cu/thu_cham.js <thư mục> dau|nguoi|dong [rộng] [cao]` (bấm thật lên trang).
+- `mat.muc` 0/1/2: nhân vật xa tính thưa hơn. Mới giảm phần tính biểu cảm, lưới vẫn đủ tam giác.
 - Chưa có: tay đỡ cằm, che miệng theo bảng mẫu; khẩu hình đoán từ chữ, chưa theo tiếng thật; chưa có bản nhẹ cho cảnh đông nhân vật.
